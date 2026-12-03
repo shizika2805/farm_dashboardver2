@@ -1,0 +1,3 @@
+# Testing tables
+
+The live database checks produced PASS results for stored media payload structure, PostgreSQL row retrieval, and stored timestamp/GPS-field presence; they produced FAIL results for existing scan-to-image association (zero links) and current forecast data sufficiency (fewer than seven observed days per crop). Application camera, API, dashboard, model inference, GPS acquisition, regression execution, and snapshot writes remain NOT YET TESTED. See [`../Testing_Results/functional_test_results.md`](../Testing_Results/functional_test_results.md) for the actual evidence and limitations.

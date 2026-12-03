@@ -1,0 +1,41 @@
+{
+  "bitter-gourd": {
+    "model": "ampalaya_classifier_v2.tflite",
+    "labels": "ampalaya_labels.json",
+    "classes": {
+      "Ampalaya__Anthracnose":   { "status": "disease", "disease": "Anthracnose" },
+      "Ampalaya__Downy_Mildew":  { "status": "disease", "disease": "Downy mildew" },
+      "Ampalaya__Healthy":       { "status": "healthy" }
+    }
+  },
+  "chili": {
+    "model": "chili_classifier_v1.tflite",
+    "labels": "chili_labels.json",
+    "classes": {
+      "Chilli __Whitefly":            { "status": "pest",    "disease": "Whitefly activity" },
+      "Chilli __Yellowish":           { "status": "disease", "disease": "Yellowing leaves" },
+      "Chilli__Anthracnos":           { "status": "disease", "disease": "Anthracnose" },
+      "Chilli__Damping_Off":          { "status": "disease", "disease": "Damping off" },
+      "Chilli__Leaf_Curl_Virus":      { "status": "disease", "disease": "Leaf curl" },
+      "Chilli__Leaf_Spot":            { "status": "disease", "disease": "Leaf spot" },
+      "Chilli__Veinal_Mottle_Virus":  { "status": "disease", "disease": "Veinal mottle virus" },
+      "Chilli___healthy":             { "status": "healthy" }
+    }
+  },
+  "tomato": {
+    "model": "tomato_classifier_v1.tflite",
+    "labels": "tomato_labels.json",
+    "classes": {
+      "Tomato___Bacterial_spot":                  { "status": "disease", "disease": "Bacterial spot" },
+      "Tomato___Early_blight":                    { "status": "disease", "disease": "Early blight" },
+      "Tomato___Late_blight":                     { "status": "disease", "disease": "Late blight" },
+      "Tomato___Leaf_Mold":                       { "status": "disease", "disease": "Leaf mold" },
+      "Tomato___Septoria_leaf_spot":              { "status": "disease", "disease": "Septoria leaf spot" },
+      "Tomato___Spider_mites Two-spotted_spider_mite": { "status": "pest", "disease": "Spider mite activity" },
+      "Tomato___Target_Spot":                     { "status": "disease", "disease": "Target spot" },
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus":   { "status": "disease", "disease": "Leaf curl" },
+      "Tomato___Tomato_mosaic_virus":             { "status": "disease", "disease": "Tomato mosaic virus" },
+      "Tomato___healthy":                         { "status": "healthy" }
+    }
+  }
+}

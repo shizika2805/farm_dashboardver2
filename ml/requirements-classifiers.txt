@@ -1,0 +1,8 @@
+# For ml/serve_classifiers.py (the TFLite classifiers). Use ONE of the three runtimes.
+ai-edge-litert>=1.0
+# tflite-runtime>=2.14        # alternative on Raspberry Pi / older Python
+# tensorflow>=2.15,<3         # alternative: full TensorFlow (large)
+numpy>=1.26
+Pillow>=10
+fastapi>=0.115,<1
+uvicorn>=0.30,<1

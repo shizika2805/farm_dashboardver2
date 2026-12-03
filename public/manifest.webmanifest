@@ -1,0 +1,13 @@
+{
+  "name": "Look UpDrone Farm Dashboard",
+  "short_name": "Look UpDrone",
+  "description": "Crop health monitoring for upland farms.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6f1",
+  "theme_color": "#153a2a",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

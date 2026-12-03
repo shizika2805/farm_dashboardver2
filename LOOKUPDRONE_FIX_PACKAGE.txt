@@ -1,0 +1,1014 @@
+
+
+===========================================================================
+FILE: src/components/camera.tsx
+===========================================================================
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Camera, Circle, LoaderCircle, Maximize2, Minimize2, Power, Square, Video, VideoOff } from "lucide-react";
+import { STATUS_COLORS, STATUS_LABELS, cropName, type CropFilter, type Detection, type FarmData, type HealthStatus } from "@/lib/types";
+import { CropSelect } from "./ui";
+
+type Mode = "off" | "device" | "pi";
+const STATUSES: HealthStatus[] = ["healthy", "wilting", "disease", "pest"];
+const SIZE = { width: { ideal: 1280 }, height: { ideal: 720 } };
+
+interface Props {
+  data: FarmData;
+  crop: CropFilter;
+  onCropChange: (crop: CropFilter) => void;
+  onOpen?: () => void;
+  onRefresh: () => void;
+  toast: (message: string, error?: boolean) => void;
+  compact?: boolean;
+}
+
+function errorName(error: unknown) {
+  return error && typeof error === "object" && "name" in error ? String((error as { name: unknown }).name) : "";
+}
+function explain(error: unknown, fallback: string) {
+  if (errorName(error) === "SecurityError") return "This stream does not allow saving pictures. Turn on CORS for this site on the Raspberry Pi stream.";
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+function remember(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* storage can be unavailable in private mode */ }
+}
+function recall(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+/**
+ * The live view is this device's camera (phone, laptop, or a camera plugged into it).
+ * A Raspberry Pi stream is offered only after an address has been saved in Settings.
+ * There is no sample image, and boxes are drawn only from real model results.
+ */
+export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast, compact = false }: Props) {
+  const cameraCardRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const drawTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alive = useRef(true);
+  const modeRef = useRef<Mode>("off");
+  const shownRef = useRef<Detection[]>([]);
+  const [mode, setModeState] = useState<Mode>("off");
+  const [fullView, setFullView] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [ratio, setRatio] = useState(16 / 9);
+  const [problem, setProblem] = useState("");
+  const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
+  const [cameraId, setCameraId] = useState("");
+  const [boxes, setBoxes] = useState<Detection[]>([]);
+  const [modelNote, setModelNote] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  // When PI_CAMERA_URL is set on the server, the Raspberry Pi camera is built in and opens by itself.
+  const piAuto = data.settings.streamUrl === "/api/camera";
+  const [piRetry, setPiRetry] = useState(0);
+
+  useEffect(() => {
+    const syncFullView = () => setFullView(document.fullscreenElement === cameraCardRef.current);
+    document.addEventListener("fullscreenchange", syncFullView);
+    return () => document.removeEventListener("fullscreenchange", syncFullView);
+  }, []);
+
+  const setMode = useCallback((next: Mode) => {
+    modeRef.current = next;
+    setModeState(next);
+    remember("look-updrone-camera", next);
+  }, []);
+
+  const stopStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }, []);
+
+  const turnOff = useCallback((reason = "") => {
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    stopStream();
+    setReady(false);
+    setBoxes([]);
+    setModelNote("");
+    setProblem(reason);
+    setMode("off");
+  }, [setMode, stopStream]);
+
+  const startDevice = useCallback(async (deviceId?: string) => {
+    setProblem("");
+    if (!navigator.mediaDevices?.getUserMedia) { setProblem("This browser cannot open a camera. Try Chrome, Edge, or Safari on a secure (https) page."); return; }
+    const wanted = deviceId || recall("look-updrone-camera-id") || undefined;
+    const anyCamera = { video: { ...SIZE, facingMode: { ideal: "environment" } }, audio: false };
+    try {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(wanted ? { video: { ...SIZE, deviceId: { exact: wanted } }, audio: false } : anyCamera);
+      } catch (error) {
+        // The camera used last time may be unplugged: fall back to whichever camera is available.
+        if (!wanted || !["OverconstrainedError", "NotFoundError"].includes(errorName(error))) throw error;
+        stream = await navigator.mediaDevices.getUserMedia(anyCamera);
+      }
+      if (!alive.current) { stream.getTracks().forEach(track => track.stop()); return; }
+      stopStream();
+      streamRef.current = stream;
+      const track = stream.getVideoTracks()[0];
+      track?.addEventListener("ended", () => { if (alive.current && streamRef.current === stream) turnOff("The camera was disconnected."); });
+      setReady(false);
+      setMode("device");
+      const video = videoRef.current;
+      if (video) { video.srcObject = stream; void video.play().catch(() => undefined); }
+      setCameraId(track?.getSettings().deviceId || "");
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        if (alive.current) setCameras(devices.filter(device => device.kind === "videoinput" && device.deviceId).map((device, index) => ({ id: device.deviceId, label: device.label || `Camera ${index + 1}` })));
+      } catch { /* the camera picker is optional */ }
+    } catch (error) {
+      if (!alive.current) return;
+      const name = errorName(error);
+      turnOff(name === "NotAllowedError" ? "Camera access is blocked. Allow the camera for this site in your browser, then press Turn on camera." : name === "NotFoundError" ? "No camera was found on this device." : "The camera could not start. Close other apps that use it and try again.");
+    }
+  }, [setMode, stopStream, turnOff]);
+
+  const pickCamera = useCallback((id: string) => {
+    remember("look-updrone-camera-id", id);
+    void startDevice(id);
+  }, [startDevice]);
+
+  const startPi = useCallback(() => {
+    if (!data.settings.streamUrl) { toast("No Raspberry Pi camera is connected to this app.", true); return; }
+    stopStream();
+    setProblem("");
+    setReady(false);
+    remember("look-updrone-pi-off", "0");
+    setMode("pi");
+  }, [data.settings.streamUrl, setMode, stopStream, toast]);
+
+  useEffect(() => {
+    alive.current = true;
+    const saved = recall("look-updrone-camera");
+    // The live view page opens straight into the camera. Elsewhere it resumes only if it was on.
+    // It stays off after the farmer presses Turn off.
+    if (piAuto && recall("look-updrone-pi-off") !== "1") { setReady(false); setMode("pi"); }
+    else if (saved === "device" || (saved === null && !compact)) void startDevice();
+    else if (saved === "pi" && data.settings.streamUrl) setMode("pi");
+    return () => {
+      alive.current = false;
+      if (drawTimer.current) clearInterval(drawTimer.current);
+      if (stopTimer.current) clearTimeout(stopTimer.current);
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    };
+    // Runs once when the camera card appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const getSource = useCallback(() => {
+    if (modeRef.current === "device") { const video = videoRef.current; if (video && video.videoWidth) return { el: video as CanvasImageSource, w: video.videoWidth, h: video.videoHeight }; }
+    if (modeRef.current === "pi") { const image = imageRef.current; if (image && image.naturalWidth) return { el: image as CanvasImageSource, w: image.naturalWidth, h: image.naturalHeight }; }
+    return null;
+  }, []);
+
+
+  // Send a frame to the backend every 2 seconds. The backend asks the model and saves the results.
+  useEffect(() => {
+    if (!ready || mode === "off" || !data.modelConnected) { setBoxes([]); return; }
+    let stopped = false;
+    let pending = false;
+    let lastRecord = 0;
+    const voteHistory: string[][] = [];
+    let stableShown = 0;
+    const canvas = document.createElement("canvas");
+    const tick = async () => {
+      if (pending || stopped || document.hidden) return;
+      const source = getSource();
+      if (!source) return;
+      pending = true;
+      try {
+        canvas.width = 640;
+        canvas.height = Math.max(1, Math.round(640 * source.h / source.w));
+        canvas.getContext("2d")?.drawImage(source.el, 0, 0, canvas.width, canvas.height);
+        const record = Date.now() - lastRecord > 10000 && stableShown > 0;
+        const response = await fetch("/api/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: canvas.toDataURL("image/jpeg", 0.85), record }) });
+        const result = await response.json();
+        if (stopped) return;
+        if (response.ok && result.connected) {
+          stableShown = result.detections.length;
+          setBoxes(result.detections); setModelNote(""); if (record) lastRecord = Date.now();
+        }
+        else if (response.status !== 429) { setBoxes([]); setModelNote(result.error || "Detection is not available right now."); }
+      } catch (error) {
+        if (stopped) return;
+        setBoxes([]);
+        setModelNote(explain(error, "Detection is not available right now."));
+        if (errorName(error) === "SecurityError") stopped = true;
+      } finally { pending = false; }
+    };
+    void tick();
+    const timer = setInterval(tick, 2000);
+    return () => { stopped = true; clearInterval(timer); };
+  }, [ready, mode, data.modelConnected, getSource]);
+
+  const live = mode !== "off" && ready;
+  const piFresh = !data.user.isDemo && !!data.telemetry && Date.now() - new Date(data.telemetry.updatedAt).getTime() < 45000;
+  const shown: Detection[] = !live ? [] : data.modelConnected ? boxes : piFresh && data.telemetry
+    ? data.telemetry.detections.map(d => (crop === "all" || d.crop === crop || d.crop === "unknown" ? d : { ...d, crop: "unknown" as const, status: "unknown" as const }))
+    : [];
+  shownRef.current = shown;
+  const known = shown.filter(d => d.status !== "unknown");
+  const note = !live || modelNote ? ""
+    : data.modelConnected ? "Detection is on. Results are saved to Crop health and History."
+    : piFresh ? "Showing detections sent by your Raspberry Pi."
+    : "Detection is off because no model is connected yet. The camera works now, and boxes will appear here once your model is connected.";
+
+  function paint(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    const size = Math.max(12, Math.round(w / 60));
+    ctx.font = `600 ${size}px sans-serif`;
+    for (const d of shownRef.current) {
+      // Only draw localized damage/disease detections as region boxes.
+      // Whole-leaf classes remain available to the health/history system.
+      const labelName = (d.disease || "").toLowerCase();
+      const regionClasses = [
+        "disease spot",
+        "insect bite",
+        "chewed",
+        "early blight",
+        "late blight",
+        "leaf miner",
+        "leaf mold",
+        "mosaic virus",
+        "septoria",
+        "spider mites",
+        "yellow leaf curl virus",
+      ];
+
+      if (d.confidence < 10) continue;
+      if (!regionClasses.some(name => labelName.includes(name))) continue;
+
+      const [x, y, bw, bh] = d.box;
+      const color = STATUS_COLORS[d.status];
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(2, w / 400);
+      ctx.strokeRect(x * w, y * h, bw * w, bh * h);
+      const health = d.disease
+        ? `${STATUS_LABELS[d.status]}: ${d.disease}`
+        : STATUS_LABELS[d.status];
+      const label = `${d.crop === "unknown" ? "Crop unverified" : cropName(d.crop)} · ${health} ${Math.round(d.confidence)}%`;
+      const top = Math.max(0, y * h - size - 10);
+      ctx.fillStyle = color;
+      ctx.fillRect(x * w, top, ctx.measureText(label).width + 12, size + 10);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(label, x * w + 6, top + size + 2);
+    }
+  }
+
+  function snapshot(maxWidth: number, withBoxes: boolean) {
+    const source = getSource();
+    if (!source) throw new Error("The camera is not ready yet.");
+    const scale = Math.min(1, maxWidth / source.w);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(source.w * scale);
+    canvas.height = Math.round(source.h * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("This browser cannot capture pictures.");
+    ctx.drawImage(source.el, 0, 0, canvas.width, canvas.height);
+    if (withBoxes) paint(ctx, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.86);
+  }
+
+  async function saveMedia(dataUrl: string, type: "capture" | "recording") {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/captures", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl, type }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      toast(type === "capture" ? "Photo saved. Find it in History." : "Recording saved. Find it in History.");
+      onRefresh();
+    } catch (error) { toast(explain(error, "Could not save. Please try again."), true); }
+    finally { setBusy(false); }
+  }
+
+  async function capture() {
+    try { await saveMedia(snapshot(1280, true), "capture"); }
+    catch (error) { toast(explain(error, "Could not take the photo."), true); }
+  }
+
+  function record() {
+    if (recording) { recorderRef.current?.stop(); return; }
+    try {
+      const first = getSource();
+      if (!first) throw new Error("The camera is not ready yet.");
+      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported("video/webm")) throw new Error("Recording is not supported in this browser. Try Chrome or Edge.");
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = Math.max(2, Math.round(640 * first.h / first.w));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("This browser cannot record video.");
+      const draw = () => { const source = getSource(); if (source) { ctx.drawImage(source.el, 0, 0, canvas.width, canvas.height); paint(ctx, canvas.width, canvas.height); } };
+      draw();
+      const stream = canvas.captureStream(12);
+      const recorder = new MediaRecorder(stream, { mimeType: "video/webm", videoBitsPerSecond: 800000 });
+      const chunks: Blob[] = [];
+      const started = Date.now();
+      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      recorder.onstop = () => {
+        if (drawTimer.current) clearInterval(drawTimer.current);
+        if (stopTimer.current) clearTimeout(stopTimer.current);
+        stream.getTracks().forEach(track => track.stop());
+        if (!alive.current) return;
+        setRecording(false);
+        const reader = new FileReader();
+        reader.onload = () => { void saveMedia(reader.result as string, "recording"); };
+        reader.readAsDataURL(new Blob(chunks, { type: "video/webm" }));
+      };
+      drawTimer.current = setInterval(() => { draw(); setSeconds(Math.floor((Date.now() - started) / 1000)); }, 83);
+      stopTimer.current = setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 15000);
+      recorderRef.current = recorder;
+      recorder.start(1000);
+      setSeconds(0);
+      setRecording(true);
+      toast("Recording. It stops by itself after 15 seconds.");
+    } catch (error) { toast(explain(error, "Could not start recording."), true); }
+  }
+
+  async function toggleFullView() {
+    const panel = cameraCardRef.current;
+    if (!panel) return;
+    try {
+      if (document.fullscreenElement === panel) await document.exitFullscreen();
+      else await panel.requestFullscreen();
+    } catch {
+      toast("Full-screen view is not available in this browser. Try pressing F11.", true);
+    }
+  }
+
+  const stageStyle = ratio >= 16 / 9 ? { width: "100%", aspectRatio: String(ratio) } : { height: "100%", aspectRatio: String(ratio) };
+
+  return (
+    <section ref={cameraCardRef} className={`panel camera-card${fullView ? " camera-full-view" : ""}`}>
+      <div className="panel-heading">
+        <div className="heading-with-icon"><Video size={20}/><h2>Drone live view</h2></div>
+        {compact && onOpen
+          ? <button className="text-button" onClick={onOpen}>Open live view<ArrowRight size={15}/></button>
+          : <div className="camera-heading-actions">
+              {mode !== "off" && <button className="button button-compact" onClick={() => void toggleFullView()} aria-label={fullView ? "Exit full-screen camera" : "Open full-screen camera"} title={fullView ? "Exit full view" : "Full view"}>
+                {fullView ? <Minimize2 size={15}/> : <Maximize2 size={15}/>} {fullView ? "Exit full view" : "Full view"}
+              </button>}
+              {mode !== "off" && <button className="button button-compact" onClick={() => { if (piAuto) remember("look-updrone-pi-off", "1"); turnOff(); }}><Power size={15}/>Turn off</button>}
+            </div>}
+      </div>
+
+      <div className="camera-frame">
+        <div className="camera-stage" style={stageStyle} hidden={mode === "off"}>
+          <video ref={videoRef} hidden={mode !== "device"} muted playsInline autoPlay aria-label="Live camera"
+            onLoadedMetadata={event => { const video = event.currentTarget; if (video.videoWidth) { setRatio(video.videoWidth / video.videoHeight); setReady(true); } }}/>
+          {mode === "pi" && (
+            <img ref={imageRef} src={piAuto ? `${data.settings.streamUrl}?r=${piRetry}` : data.settings.streamUrl} crossOrigin="anonymous" alt="Live Raspberry Pi camera"
+              onLoad={event => { const image = event.currentTarget; if (image.naturalWidth) { setRatio(image.naturalWidth / image.naturalHeight); setReady(true); setProblem(""); } }}
+              onError={() => { if (!piAuto) { turnOff("The Raspberry Pi stream could not be loaded. Check the camera address, the network, and that the stream allows this site (CORS)."); return; } setReady(false); setProblem("Connecting to the Raspberry Pi camera…"); window.setTimeout(() => { if (alive.current && modeRef.current === "pi") setPiRetry(n => n + 1); }, 3000); }}/>
+          )}
+          {shown.map((d, index) => (
+            <div key={index} className={`detection-box ${d.box[1] < 0.09 ? "label-inside" : ""}`} style={{ left: `${d.box[0] * 100}%`, top: `${d.box[1] * 100}%`, width: `${d.box[2] * 100}%`, height: `${d.box[3] * 100}%`, borderColor: STATUS_COLORS[d.status], borderStyle: d.status === "unknown" ? "dashed" : "solid" }}>
+              <span style={{ background: STATUS_COLORS[d.status] }}>{d.crop === "unknown" ? `Crop unverified · ${d.disease || STATUS_LABELS[d.status]}` : `${cropName(d.crop)} · ${STATUS_LABELS[d.status]}${d.disease ? `: ${d.disease}` : ""}`} {Math.round(d.confidence)}%</span>
+            </div>
+          ))}
+        </div>
+        {mode !== "off" && !ready && <div className="camera-wait"><LoaderCircle size={20} className="spin"/>{mode === "pi" && problem ? problem : "Starting camera…"}</div>}
+        {live && <span className="camera-tag"><i/>LIVE{mode === "pi" ? " · Raspberry Pi" : ""}</span>}
+        {recording && <span className="camera-tag camera-rec"><i/>REC {seconds}s</span>}
+        {mode === "off" && (
+          <div className="camera-empty">
+            <VideoOff size={32}/>
+            <h3>Camera is off</h3>
+            <p>{problem || "Turn on the camera to see your field live."}</p>
+            <div className="camera-empty-actions">
+              <button className="button button-primary" onClick={() => (piAuto ? startPi() : void startDevice())}><Video size={17}/>{piAuto ? "Turn on Raspberry Pi camera" : "Turn on camera"}</button>
+            </div>
+            {data.settings.streamUrl && <button className="camera-alt" onClick={piAuto ? () => void startDevice() : startPi}>{piAuto ? "Use this phone or laptop camera instead" : "Use the Raspberry Pi stream instead"}</button>}
+          </div>
+        )}
+      </div>
+
+      {!compact && (
+        <>
+          <div className="camera-controls">
+            <button className="button button-primary" onClick={() => void capture()} disabled={!live || busy || recording}><Camera size={17}/>Capture</button>
+            <button className={`button ${recording ? "button-recording" : ""}`} onClick={record} disabled={!live || busy}>
+              {recording ? <Square size={14} fill="currentColor"/> : <Circle size={14} className="record-dot"/>}{recording ? "Stop" : "Record"}
+            </button>
+            <div className="camera-options">
+              {mode === "device" && cameras.length > 1 && (
+                <div className="camera-crop"><span>Camera</span>
+                  <select className="plain-select" style={{ maxWidth: 200 }} aria-label="Choose camera" value={cameraId} onChange={event => pickCamera(event.target.value)} disabled={recording}>
+                    {cameras.map(camera => <option key={camera.id} value={camera.id}>{camera.label}</option>)}
+                  </select>
+                </div>
+              )}
+              <div className="camera-crop"><span>Detect</span><CropSelect value={crop} onChange={onCropChange} allLabel="Select Crops"/></div>
+            </div>
+          </div>
+          <div className="health-bar" role="group" aria-label="Health of plants in the current camera view">
+            {STATUSES.map(status => (
+              <div key={status}>
+                <strong>{known.length ? `${Math.round(known.filter(d => d.status === status).length / known.length * 100)}%` : "—"}</strong>
+                <span><i style={{ background: STATUS_COLORS[status] }}/>{STATUS_LABELS[status]}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {note && <p className="camera-note">{note}</p>}
+    </section>
+  );
+}
+
+
+===========================================================================
+FILE: src/app/api/detect/route.ts
+===========================================================================
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { scans, settings, telemetry } from "@/db/schema";
+import { apiError, requireUser } from "@/lib/auth";
+import { cleanDetections, modelConfigured, runModel } from "@/lib/model";
+
+export const dynamic = "force-dynamic";
+const lastCall = new Map<string, number>();
+const lastRecord = new Map<string, number>();
+
+/** Live camera frames come here. The frame is passed to your model server and the results are saved. */
+export async function POST(request: Request) {
+  try {
+    const user = await requireUser();
+    if (!modelConfigured()) return Response.json({ connected: false, detections: [] });
+    if (Number(request.headers.get("content-length") || 0) > 2_000_000) return Response.json({ connected: true, error: "The camera frame is too large." }, { status: 413 });
+    const now = Date.now();
+    if (now - (lastCall.get(user.id) || 0) < 700) return Response.json({ connected: true, error: "Too many requests." }, { status: 429 });
+    if (lastCall.size > 5000) { lastCall.clear(); lastRecord.clear(); }
+    lastCall.set(user.id, now);
+    const body = await request.json();
+    const image = typeof body.image === "string" && body.image.length < 1_900_000 ? /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(body.image) : null;
+    if (!image) return Response.json({ connected: true, error: "Send one JPEG camera frame." }, { status: 400 });
+    const [config] = await db.select().from(settings).where(eq(settings.userId, user.id)).limit(1);
+    if (!config) return Response.json({ connected: true, error: "Farm settings are missing." }, { status: 400 });
+    let raw: unknown[];
+    try {
+      raw = await runModel(image[1], config.selectedCrop, config.confidence);
+    } catch (error) {
+      console.error("Model server error:", error instanceof Error ? error.message : error);
+      return Response.json({ connected: true, error: "The model server did not answer. Check that it is running." }, { status: 502 });
+    }
+    const detections = cleanDetections(raw, 10, config.selectedCrop);
+    const known = detections.filter(detection => detection.crop !== "unknown");
+    // Use the latest fresh coordinates from the physical drone GPS.
+    // Never use the farmer's browser or laptop location.
+    const [dronePosition] = await db
+      .select({
+        latitude: telemetry.latitude,
+        longitude: telemetry.longitude,
+        updatedAt: telemetry.updatedAt,
+      })
+      .from(telemetry)
+      .orderBy(desc(telemetry.updatedAt))
+      .limit(1);
+
+    const gpsAge = dronePosition
+      ? Date.now() - new Date(dronePosition.updatedAt).getTime()
+      : Infinity;
+
+    const fix =
+      dronePosition &&
+      gpsAge >= 0 &&
+      gpsAge <= 45_000 &&
+      typeof dronePosition.latitude === "number" &&
+      typeof dronePosition.longitude === "number" &&
+      Number.isFinite(dronePosition.latitude) &&
+      Number.isFinite(dronePosition.longitude) &&
+      Math.abs(dronePosition.latitude) <= 90 &&
+      Math.abs(dronePosition.longitude) <= 180
+        ? {
+            latitude: dronePosition.latitude,
+            longitude: dronePosition.longitude,
+          }
+        : null;
+    const record = body.record === true && now - (lastRecord.get(user.id) || 0) >= 8000;
+    // Camera detections belong to the currently logged-in farmer.
+    // Do not write browser camera results into shared drone telemetry.
+    if (record && known.length) {
+      await db.insert(scans).values(
+        known.map(detection => ({
+          userId: user.id,
+          crop: detection.crop,
+          status: detection.status,
+          confidence: detection.confidence,
+          disease: detection.disease || null,
+          latitude: fix ? fix.latitude : null,
+          longitude: fix ? fix.longitude : null,
+          count: 1,
+          source: "camera",
+        }))
+      );
+    }
+    if (record) lastRecord.set(user.id, now);
+    return Response.json({ connected: true, detections, recorded: record ? known.length : 0 });
+  } catch (e) { return apiError(e); }
+}
+
+
+===========================================================================
+FILE: src/app/api/camera/route.ts
+===========================================================================
+import { apiError, requireUser } from "@/lib/auth";
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+/**
+ * Raspberry Pi camera, built into the dashboard.
+ * The browser asks this website for the video (/api/camera). The server reads the camera stream
+ * from PI_CAMERA_URL and passes it on. If the camera backend needs a video session
+ * (PI_CAMERA_SESSION_URL + PI_CAMERA_TOKEN), the server opens it, so farmers never see the token.
+ */
+let cachedSession = "";
+
+async function openSession(): Promise<string> {
+  const url = process.env.PI_CAMERA_SESSION_URL;
+  if (!url) return "";
+  const headers: Record<string, string> = {};
+  if (process.env.PI_CAMERA_TOKEN) headers["X-Control-Token"] = process.env.PI_CAMERA_TOKEN;
+  const response = await fetch(url, { method: "POST", headers, cache: "no-store" });
+  if (!response.ok) throw new Error("SESSION_REFUSED");
+  const list = (response.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie?.() ?? [response.headers.get("set-cookie") || ""];
+  for (const line of list) {
+    const match = /(?:^|[,\s])video_session=([^;,\s]+)/.exec(line);
+    if (match) return match[1];
+  }
+  return "";
+}
+
+function openStream(source: string, signal: AbortSignal, session: string) {
+  return fetch(source, { signal, cache: "no-store", headers: session ? { Cookie: `video_session=${session}` } : {} });
+}
+
+export async function GET(request: Request) {
+  try {
+    await requireUser();
+    const source = process.env.PI_CAMERA_URL;
+    if (!source) return Response.json({ error: "PI_CAMERA_URL is not set." }, { status: 404 });
+    let upstream: Response;
+    try {
+      if (!cachedSession) cachedSession = await openSession();
+      upstream = await openStream(source, request.signal, cachedSession);
+      if (upstream.status === 401 && process.env.PI_CAMERA_SESSION_URL) {
+        cachedSession = await openSession();
+        upstream = await openStream(source, request.signal, cachedSession);
+      }
+    } catch {
+      return Response.json({ error: "The Raspberry Pi camera is not reachable." }, { status: 502 });
+    }
+    if (!upstream.ok || !upstream.body) return Response.json({ error: "The Raspberry Pi camera did not answer." }, { status: 502 });
+    return new Response(upstream.body, {
+      headers: {
+        "Content-Type": upstream.headers.get("content-type") || "multipart/x-mixed-replace; boundary=frame",
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (e) { return apiError(e); }
+}
+
+
+===========================================================================
+FILE: src/app/api/farm/route.ts
+===========================================================================
+import { randomBytes } from "node:crypto";
+import { and, desc, eq, gte } from "drizzle-orm";
+import { db } from "@/db";
+import { users, settings, scans, captures, telemetry } from "@/db/schema";
+import { apiError, hashPassword, hashToken, requireUser, safeUser, verifyPassword } from "@/lib/auth";
+export const dynamic = "force-dynamic";
+export async function GET() {
+  try {
+    const user = await requireUser();
+    const [[config], rows, media, [drone]] = await Promise.all([
+      db.select().from(settings).where(eq(settings.userId, user.id)),
+      db.select().from(scans).where(and(eq(scans.userId, user.id), gte(scans.capturedAt, new Date(Date.now() - 365 * 86400000)))).orderBy(desc(scans.capturedAt)).limit(20000),
+      db.select({ id: captures.id, type: captures.type, isDemo: captures.isDemo, createdAt: captures.createdAt }).from(captures).where(eq(captures.userId, user.id)).orderBy(desc(captures.createdAt)).limit(50),
+      db.select().from(telemetry).orderBy(desc(telemetry.updatedAt)).limit(1),
+    ]);
+    return Response.json({ user: safeUser(user), settings: { streamUrl: process.env.PI_CAMERA_URL ? "/api/camera" : config.streamUrl, confidence: config.confidence, selectedCrop: config.selectedCrop, notifications: config.notifications, hasDeviceToken: !!config.deviceTokenHash }, scans: rows, captures: media, telemetry: user.isDemo ? null : drone || null, modelConnected: !!process.env.MODEL_SERVER_URL }, { headers: { "Cache-Control": "no-store" } });
+  } catch (e) { return apiError(e); }
+}
+export async function PATCH(request: Request) {
+  try {
+    const user = await requireUser();
+    const body = await request.json();
+    if (body.action === "device-token") {
+      if (user.isDemo) return Response.json({ error: "Create a farm account to pair your Raspberry Pi." }, { status: 400 });
+      const token = "vdt_" + randomBytes(32).toString("hex");
+      await db.update(settings).set({ deviceTokenHash: hashToken(token) }).where(eq(settings.userId, user.id));
+      return Response.json({ token });
+    }
+    if (body.action === "recovery-code") {
+      if (user.isDemo) {
+        return Response.json({ error: "Create a farm account first." }, { status: 400 });
+      }
+
+      const recoveryCode = randomBytes(24).toString("base64url");
+
+      await db.update(users)
+        .set({ recoveryCodeHash: hashToken(recoveryCode) })
+        .where(eq(users.id, user.id));
+
+      return Response.json({ recoveryCode });
+    }
+
+    if (body.action === "password") {
+      if (user.isDemo || !user.passwordHash) return Response.json({ error: "Create an account to set a password." }, { status: 400 });
+      if (typeof body.currentPassword !== "string" || body.currentPassword.length > 128 || !verifyPassword(body.currentPassword, user.passwordHash)) return Response.json({ error: "Your current password is incorrect." }, { status: 400 });
+      if (typeof body.password !== "string" || body.password.length < 8 || body.password.length > 128) return Response.json({ error: "Use a password between 8 and 128 characters." }, { status: 400 });
+      await db.update(users).set({ passwordHash: hashPassword(body.password) }).where(eq(users.id, user.id));
+      return Response.json({ ok: true });
+    }
+    if (body.action === "profile") {
+      const fullName = String(body.fullName || "").trim();
+      const farmName = String(body.farmName || "").trim();
+      const emailText = String(body.email ?? user.email ?? "").trim().toLowerCase();
+      const email = emailText || null;
+
+      if (fullName.length < 2 || fullName.length > 80 || farmName.length < 3 || farmName.length > 40) {
+        return Response.json({ error: "Please enter a full name and farm name within the allowed lengths." }, { status: 400 });
+      }
+
+      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        return Response.json({ error: "Enter a valid recovery email address." }, { status: 400 });
+      }
+
+      if (email) {
+        const [existingEmail] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+        if (existingEmail && existingEmail.id !== user.id) {
+          return Response.json({ error: "That email is already linked to another farm account." }, { status: 409 });
+        }
+      }
+
+      await db.update(users).set({ fullName, farmName, email }).where(eq(users.id, user.id));
+      return Response.json({ ok: true });
+    }
+    const changes: Partial<typeof settings.$inferInsert> = {};
+    if (body.streamUrl !== undefined) {
+      const url = String(body.streamUrl).trim();
+      if (url.length > 1000) return Response.json({ error: "Stream URL is too long." }, { status: 400 });
+      if (url) { try { const parsed = new URL(url); if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error(); } catch { return Response.json({ error: "Enter a valid HTTP(S) MJPEG stream URL without credentials." }, { status: 400 }); } }
+      changes.streamUrl = url;
+    }
+    if (body.confidence !== undefined) { const n = Number(body.confidence); if (!Number.isInteger(n) || n < 10 || n > 99) return Response.json({ error: "Confidence must be between 10 and 99%." }, { status: 400 }); changes.confidence = n; }
+    if (body.selectedCrop !== undefined) { if (!["all", "tomato", "chili", "bitter-gourd"].includes(body.selectedCrop)) return Response.json({ error: "Invalid crop selection." }, { status: 400 }); changes.selectedCrop = body.selectedCrop; }
+    if (typeof body.notifications === "boolean") changes.notifications = body.notifications;
+    if (!Object.keys(changes).length) return Response.json({ error: "No settings to update." }, { status: 400 });
+    await db.update(settings).set(changes).where(eq(settings.userId, user.id));
+    return Response.json({ ok: true });
+  } catch (e) { return apiError(e); }
+}
+
+
+===========================================================================
+FILE: src/lib/model.ts
+===========================================================================
+import type { Detection } from "./types";
+
+/**
+ * The slot where your machine-learning model plugs in.
+ *
+ * Set MODEL_SERVER_URL (and optionally MODEL_SERVER_TOKEN) in the server environment.
+ * The app sends:    POST { image: "<base64 JPEG>", crop: "all" | "tomato" | "chili" | "bitter-gourd", confidence: 50-99 }
+ * The model replies: { detections: [{ crop, status, confidence (0-100), box: [x, y, width, height] (0-1, top-left), disease? }] }
+ * ml/serve.py implements this contract for YOLOv8 weights.
+ */
+export function modelConfigured() { return !!process.env.MODEL_SERVER_URL; }
+
+export async function runModel(imageBase64: string, crop: string, confidence: number): Promise<unknown[]> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (process.env.MODEL_SERVER_TOKEN) headers.Authorization = `Bearer ${process.env.MODEL_SERVER_TOKEN}`;
+  const response = await fetch(process.env.MODEL_SERVER_URL as string, { method: "POST", headers, body: JSON.stringify({ image: imageBase64, crop, confidence }), signal: AbortSignal.timeout(10000), cache: "no-store" });
+  if (!response.ok) throw new Error(`Model server answered ${response.status}`);
+  const body = await response.json();
+  if (!body || !Array.isArray(body.detections)) throw new Error("Model server reply has no detections array");
+  return body.detections.slice(0, 100);
+}
+
+const CROPS = new Set(["tomato", "chili", "bitter-gourd", "unknown"]);
+const STATUSES = new Set(["healthy", "wilting", "disease", "pest", "unknown"]);
+
+/** Drops malformed results and marks low-confidence or not-selected crops as unknown. */
+export function cleanDetections(items: unknown[], minConfidence: number, selectedCrop: string): Detection[] {
+  const result: Detection[] = [];
+  for (const raw of items) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    const { crop, status, confidence, box } = item;
+    if (typeof crop !== "string" || !CROPS.has(crop) || typeof status !== "string" || !STATUSES.has(status)) continue;
+    if (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 100) continue;
+    if (!Array.isArray(box) || box.length !== 4 || !box.every(value => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1)) continue;
+    const [x, y, width, height] = box as number[];
+    if (width <= 0 || height <= 0 || x + width > 1.001 || y + height > 1.001) continue;
+    const selectedContext = item.cropSource === "selected";
+    const generic = crop === "unknown" || selectedContext;
+
+    // Generic classes need stronger confidence to reduce false positives.
+    const requiredConfidence = generic
+      ? Math.max(minConfidence, 30)
+      : minConfidence;
+
+    if (status === "unknown" || confidence < requiredConfidence) continue;
+
+    if (selectedContext && (selectedCrop === "all" || crop !== selectedCrop)) continue;
+    if (!selectedContext && crop !== "unknown" && selectedCrop !== "all" && crop !== selectedCrop) continue;
+
+    result.push({
+      crop: crop as Detection["crop"],
+      status: status as Detection["status"],
+      confidence: Math.round(confidence * 10) / 10,
+      disease: typeof item.disease === "string" ? item.disease.slice(0, 100) : undefined,
+      box: [x, y, width, height],
+    });
+  }
+  return result;
+}
+
+
+===========================================================================
+FILE: src/lib/types.ts
+===========================================================================
+export type Crop = "bitter-gourd" | "chili" | "tomato";
+export type CropFilter = Crop | "all";
+export type HealthStatus = "healthy" | "wilting" | "disease" | "pest" | "unknown";
+export type Page = "dashboard" | "live" | "health" | "history" | "settings";
+export interface Detection {
+  crop: Crop | "unknown";
+  status: HealthStatus;
+  confidence: number;
+  disease?: string;
+  box: [number, number, number, number];
+}
+export interface Scan {
+  id: string;
+  crop: Crop | "unknown";
+  status: HealthStatus;
+  count: number;
+  confidence: number;
+  disease: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  source: string;
+  capturedAt: string;
+}
+export interface FarmUser { id: string; username: string; farmName: string; fullName: string; email: string | null; isDemo: boolean }
+export interface FarmSettings { streamUrl: string; confidence: number; selectedCrop: CropFilter; notifications: boolean; hasDeviceToken: boolean }
+export interface Capture { id: string; type: "capture" | "recording"; isDemo: boolean; createdAt: string }
+export interface Telemetry { battery: number | null; latitude: number | null; longitude: number | null; altitude: number | null; speed: number | null; detections: Detection[]; updatedAt: string }
+export interface FarmData { user: FarmUser; settings: FarmSettings; scans: Scan[]; captures: Capture[]; telemetry: Telemetry | null; modelConnected: boolean }
+export const CROPS: { id: Crop; name: string; local: string; color: string }[] = [
+  { id: "bitter-gourd", name: "Bitter gourd", local: "Ampalaya", color: "#29875c" },
+  { id: "chili", name: "Chili", local: "Sili", color: "#e8ad55" },
+  { id: "tomato", name: "Tomato", local: "Kamatis", color: "#9b8bc5" },
+];
+export const STATUS_COLORS: Record<HealthStatus, string> = { healthy: "#368c60", wilting: "#d9a53c", disease: "#d9695f", pest: "#8f82c4", unknown: "#8894a3" };
+export const STATUS_LABELS: Record<HealthStatus, string> = { healthy: "Healthy", wilting: "Wilting", disease: "Disease", pest: "Pest", unknown: "Unknown" };
+export function cropName(crop: string) { return CROPS.find(c => c.id === crop)?.name || "Unknown"; }
+
+
+===========================================================================
+FILE: ml/serve.py
+===========================================================================
+import base64
+import binascii
+import os
+from pathlib import Path
+
+import cv2
+import numpy as np
+import uvicorn
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+from ultralytics import YOLO
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+MODEL_PATH = Path(
+    os.getenv("MODEL_PATH", str(PROJECT_DIR / "ml/weights/best.pt"))
+)
+
+TOKEN = os.getenv("MODEL_SERVER_TOKEN", "")
+HOST = os.getenv("HOST", "127.0.0.1")
+PORT = int(os.getenv("PORT", "8001"))
+
+CROPS = {"bitter-gourd", "chili", "tomato"}
+GREEN_MIN = float(os.getenv("GREEN_MIN", "0.25"))
+GLARE_MAX = float(os.getenv("GLARE_MAX", "0.30"))
+TEXTURE_MIN = float(os.getenv("TEXTURE_MIN", "15"))
+MIN_CONF = float(os.getenv("MIN_CONF", "0.50"))
+SELECTED_MIN_CONF = float(os.getenv("SELECTED_MIN_CONF", "0.60"))
+
+if not MODEL_PATH.is_file():
+    raise SystemExit(f"YOLO model not found: {MODEL_PATH}")
+
+print(f"Loading YOLO model: {MODEL_PATH}")
+model = YOLO(str(MODEL_PATH))
+print(f"YOLO model ready: {len(model.names)} classes")
+
+app = FastAPI(title="Upland Plant Health YOLOv8 API")
+
+
+class Frame(BaseModel):
+    image: str
+    crop: str = "all"
+    confidence: float = Field(default=75, ge=1, le=99)
+
+
+def classify_label(label_name, selected_crop):
+    """Convert one of the 22 YOLO classes into dashboard crop/status data."""
+
+    name = label_name.lower()
+
+    # Prefer crop identity predicted explicitly by YOLO.
+    if "ampalaya" in name:
+        crop = "bitter-gourd"
+        crop_source = "model"
+    elif "chili" in name:
+        crop = "chili"
+        crop_source = "model"
+    elif "tomato" in name:
+        crop = "tomato"
+        crop_source = "model"
+    elif selected_crop in CROPS:
+        # Use the farmer-selected crop as context for generic health classes.
+        crop = selected_crop
+        crop_source = "selected"
+    else:
+        crop = "unknown"
+        crop_source = "unknown"
+
+    # Identify plant-health status.
+    if "healthy" in name:
+        status = "healthy"
+    elif "wilting" in name:
+        status = "wilting"
+    elif any(term in name for term in (
+        "pest",
+        "insect bite",
+        "chewed",
+        "spider mites",
+        "leaf miner",
+    )):
+        status = "pest"
+    else:
+        status = "disease"
+
+    result = {
+        "crop": crop,
+        "status": status,
+        "cropSource": crop_source,
+    }
+
+    if status != "healthy":
+        result["disease"] = label_name
+
+    return result
+
+
+
+def looks_like_leaf(image, x1, y1, x2, y2):
+    """Reject boxes that are glare, walls, sky or other non-leaf things."""
+    h, w = image.shape[:2]
+    if (x2 - x1) * (y2 - y1) < 0.02:
+        return False
+    crop = image[int(y1 * h):int(y2 * h), int(x1 * w):int(x2 * w)]
+    if crop.size == 0:
+        return False
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    hue, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    green = ((hue >= 25) & (hue <= 95) & (sat > 45) & (val > 40)).mean()
+    glare = ((val > 240) & (sat < 40)).mean()
+    texture = cv2.Laplacian(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()
+    if os.getenv("LEAF_DEBUG"):
+        print(f"[LEAF CHECK] green={green:.2f} glare={glare:.2f} texture={texture:.1f}", flush=True)
+    return green >= GREEN_MIN and glare <= GLARE_MAX and texture >= TEXTURE_MIN
+
+@app.post("/detect")
+def detect(frame: Frame, authorization: str = Header(default="")):
+
+    if TOKEN and authorization != f"Bearer {TOKEN}":
+        raise HTTPException(
+            status_code=401,
+            detail="Wrong or missing token"
+        )
+
+    try:
+        image_data = base64.b64decode(frame.image, validate=True)
+    except (ValueError, binascii.Error):
+        raise HTTPException(
+            status_code=400,
+            detail="Image must be valid base64"
+        ) from None
+
+    image = cv2.imdecode(
+        np.frombuffer(image_data, np.uint8),
+        cv2.IMREAD_COLOR
+    )
+
+    if image is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Image could not be decoded"
+        )
+
+
+    confidence_threshold = max(
+        0.01,
+        min(0.99, frame.confidence / 100)
+    )
+
+    print(
+        f"[YOLO DEBUG] Image: {image.shape[1]}x{image.shape[0]} | "
+        f"Confidence: {frame.confidence}% | "
+        f"Threshold: {confidence_threshold:.2f}",
+        flush=True
+    )
+
+    result = model.predict(
+        image,
+        conf=0.10,  # TEMP TEST: lower YOLO threshold
+        imgsz=640,
+        device="cpu",
+        verbose=False
+    )[0]
+
+    print(
+        f"[YOLO DEBUG] Detected boxes: "
+        f"{len(result.boxes) if result.boxes is not None else 0}",
+        flush=True
+    )
+
+    detections = []
+
+    if result.boxes is not None:
+        for box in result.boxes:
+
+            class_id = int(box.cls.item())
+            label_name = model.names[class_id]
+
+            classification = classify_label(
+                label_name,
+                frame.crop
+            )
+
+            x1, y1, x2, y2 = [
+                max(0.0, min(1.0, float(value)))
+                for value in box.xyxyn[0].tolist()
+            ]
+
+            if x2 <= x1 or y2 <= y1:
+                continue
+
+            if False:  # TEMP TEST: bypass leaf filter
+                continue
+
+            if False:  # TEMP TEST: bypass selected-crop confidence filter
+                continue
+
+            detection = {
+                **classification,
+                "confidence": round(
+                    float(box.conf.item()) * 100, 1
+                ),
+                "box": [
+                    x1,
+                    y1,
+                    x2 - x1,
+                    y2 - y1
+                ]
+            }
+
+            detections.append(detection)
+
+    return {"detections": detections[:100]}
+
+
+@app.get("/health")
+def health():
+    return {
+        "ok": True,
+        "model": MODEL_PATH.name,
+        "classes": len(model.names),
+        "device": "CPU"
+    }
+
+
+if __name__ == "__main__":
+    uvicorn.run(
+        app,
+        host=HOST,
+        port=PORT
+    )

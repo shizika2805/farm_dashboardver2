@@ -1,0 +1,34 @@
+# Local configuration and secrets
+.env*
+!.env.example
+ml/model-server.env
+
+# Generated dependencies and build output
+node_modules/
+.next/
+.venv*/
+ml/.venv/
+__pycache__/
+*.py[cod]
+
+# Local reports, backups, and test artifacts
+backups/
+artifacts/
+playwright-report/
+test-results/
+
+# Temporary inspection files
+inspection_part_*
+project_inspection_report.txt
+build.log
+tsconfig.tsbuildinfo
+
+# Local development backups and debug images
+ml/*.before-*
+ml/live-*.jpg
+ml/*-predicted.jpg
+
+# Root-level temporary files
+/python
+/camera-full-view.patch
+*.before-*
