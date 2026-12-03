@@ -58,7 +58,7 @@ The ML tests cover uncertainty handling and forecast evaluation. The smoke check
 
 ## Where things are
 
-- `src/components/farm-app.tsx` — pages and navigation
+- `src/screens/farm-app.tsx` — pages and navigation
 - `src/components/camera.tsx` — live camera, capture, record, detection overlay
 - `src/app/globals.css` — all styling and themes
 - `src/app/api/detect` — live picture → your model → saved results

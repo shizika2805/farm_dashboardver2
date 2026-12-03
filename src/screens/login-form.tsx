@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, LoaderCircle, Copy } from "lucide-react";
-import { Brand } from "./ui";
+import { Brand } from "@/components/ui";
 
 type Mode = "login" | "register" | "forgot" | "reset" | "offline" | "saved-code";
 

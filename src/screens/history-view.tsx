@@ -3,10 +3,10 @@ import { useState } from "react";
 import { CalendarDays, Camera, ChevronLeft, ChevronRight, Clock3, Download, Info, Play, Trash2, TrendingUp } from "lucide-react";
 import { DAY, dateKey, evaluateSavedForecasts } from "@/lib/analytics";
 import type { Capture, FarmData, Scan } from "@/lib/types";
-import { ChartLegend, HealthChart } from "./charts";
-import { EmptyState, Modal } from "./ui";
-import { ScanTable } from "./scan-table";
-import { FieldReport } from "./field-report";
+import { ChartLegend, HealthChart } from "@/components/charts";
+import { EmptyState, Modal } from "@/components/ui";
+import { ScanTable } from "@/components/scan-table";
+import { FieldReport } from "@/components/field-report";
 export function HistoryView({ data, scans, startDate, onStartDate, onSelect, onRefresh, toast }: { data: FarmData; scans: Scan[]; startDate: string; onStartDate: (date: string) => void; onSelect: (scan: Scan) => void; onRefresh?: () => void; toast?: (message: string, error?: boolean) => void }) {
   const [tab, setTab] = useState("history"); const [media, setMedia] = useState<Capture | null>(null); const [confirming, setConfirming] = useState(false); const [deleting, setDeleting] = useState(false); const [months, setMonths] = useState(90); const [calendarOpen, setCalendarOpen] = useState(false);
   const [month, setMonth] = useState(new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth(), 1));
