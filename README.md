@@ -1,4 +1,4 @@
-# Verdant — crop monitoring for bitter gourd, chili, and tomato
+#  crop monitoring for bitter gourd, chili, and tomato
 
 A Next.js + PostgreSQL (Drizzle) app with a simple, large-type interface in light and dark mode.
 
