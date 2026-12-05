@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { listLocalUploads, syncLocalUploads } from "@/lib/pending-uploads";
+import { listLocalUploads, syncLocalUploads } from "@/data/pending-uploads";
 
 // Photos saved offline wait on this device; this syncs them when the connection is back and counts what is left.
 export function usePendingUploads(userId: string | undefined, refresh: () => void | Promise<void>, toast: (text: string, isError?: boolean) => void) {

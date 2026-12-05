@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Detection, FarmData } from "@/lib/types";
-import { queueLocalUpload } from "@/lib/pending-uploads";
+import { queueLocalUpload } from "@/data/pending-uploads";
 import { explain } from "./camera-helpers";
 import { paint, takeSnapshot } from "./camera-drawing";
 import type { FrameSource, Toast } from "./camera-types";

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { users, settings } from "@/db/schema";
+import { db } from "@/data/db";
+import { users, settings } from "@/data/db/schema";
 import { apiError, createDemoUser, createSession, getUser, hashPassword, hashToken, logout, safeUser, verifyPassword } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 const attempts = new Map<string, { count: number; until: number }>();

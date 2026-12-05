@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { scans } from "@/db/schema";
+import { db } from "@/data/db";
+import { scans } from "@/data/db/schema";
 import { apiError, requireUser } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { predictionSnapshots, scans } from "@/db/schema";
+import { db } from "@/data/db";
+import { predictionSnapshots, scans } from "@/data/db/schema";
 import { apiError, requireUser } from "@/lib/auth";
 import { CROPS, type Scan } from "@/lib/types";
 import { dateKey, predictionSeries } from "@/lib/analytics";

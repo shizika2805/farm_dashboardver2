@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, gte } from "drizzle-orm";
-import { db } from "@/db";
-import { users, settings, scans, captures, telemetry, predictionSnapshots } from "@/db/schema";
+import { db } from "@/data/db";
+import { users, settings, scans, captures, telemetry, predictionSnapshots } from "@/data/db/schema";
 import { apiError, hashPassword, hashToken, requireUser, safeUser, verifyPassword } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export async function GET() {

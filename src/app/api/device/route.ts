@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { settings, scans, telemetry } from "@/db/schema";
+import { db } from "@/data/db";
+import { settings, scans, telemetry } from "@/data/db/schema";
 import { apiError, hashToken, requireUser } from "@/lib/auth";
 import type { Detection } from "@/lib/types";
 export const dynamic = "force-dynamic";

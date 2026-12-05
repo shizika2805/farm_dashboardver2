@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { randomBytes, createHash, scryptSync, timingSafeEqual } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
-import { db } from "@/db";
-import { users, sessions, settings, scans, telemetry } from "@/db/schema";
+import { db } from "@/data/db";
+import { users, sessions, settings, scans, telemetry } from "@/data/db/schema";
 import { demoScans, DEMO_BOXES } from "./demo";
 import { logDiagnostic } from "./logger";
 export function hashToken(token: string) { return createHash("sha256").update(token).digest("hex"); }

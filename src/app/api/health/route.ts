@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { telemetry, users } from "@/db/schema";
+import { db } from "@/data/db";
+import { telemetry, users } from "@/data/db/schema";
 import { sql } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";

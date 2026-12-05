@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { captures, scans, settings, telemetry } from "@/db/schema";
+import { db } from "@/data/db";
+import { captures, scans, settings, telemetry } from "@/data/db/schema";
 import { apiError, requireUser } from "@/lib/auth";
 import { cleanDetections, modelConfigured, runModel } from "@/lib/model";
 import { logDiagnostic } from "@/lib/logger";

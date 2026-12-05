@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { captures, scans } from "@/db/schema";
+import { db } from "@/data/db";
+import { captures, scans } from "@/data/db/schema";
 import { apiError, requireUser } from "@/lib/auth";
 import { cleanDetections } from "@/lib/model";
 export const dynamic = "force-dynamic";

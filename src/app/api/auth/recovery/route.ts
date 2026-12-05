@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
-import { db } from "@/db";
-import { users, sessions, passwordResetTokens } from "@/db/schema";
+import { db } from "@/data/db";
+import { users, sessions, passwordResetTokens } from "@/data/db/schema";
 import { hashPassword, hashToken } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";

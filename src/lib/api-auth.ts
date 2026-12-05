@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { settings, users } from "@/db/schema";
+import { db } from "@/data/db";
+import { settings, users } from "@/data/db/schema";
 import { getUser, hashToken } from "./auth";
 
 /** Accepts a signed-in browser session, or the farm's access token as `Authorization: Bearer <token>` (for scripts). */
