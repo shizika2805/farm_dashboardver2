@@ -1,0 +1,38 @@
+
+@font-face{font-family:Inter;src:url('/fonts/inter-regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('/fonts/inter-medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url('/fonts/inter-semibold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url('/fonts/inter-bold.ttf') format('truetype');font-weight:700 900;font-display:swap}
+
+/* ---------- Theme ---------- */
+:root{
+  --bg:#f5f7f4;--surface:#ffffff;--card:#ffffff;--text:#1b2a21;--muted:#5c6a60;--line:#e1e7e1;
+  --green:#225d42;--soft:#edf4ed;--primary:#20583f;--on-primary:#ffffff;--sidebar:#17392c;
+  --warn:#805600;--warn-soft:#fbf4e4;--danger:#a23a27;--danger-soft:#fbefeb;--glow:#e4eee2;--focus:#3f8f5f;
+  --shadow:0 1px 2px rgba(19,42,28,.035),0 5px 16px rgba(19,42,28,.035);--radius:16px;color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#050806;--surface:#0a100c;--card:#0c140f;--text:#e5eee7;--muted:#9aaa9e;--line:#1b2d22;
+  --green:#4b9b66;--soft:#102319;--primary:#176238;--on-primary:#f2f8f3;--sidebar:#030604;
+  --warn:#e5c36c;--warn-soft:#302916;--danger:#ee9c8d;--danger-soft:#351d1a;--glow:#0e2115;--focus:#68b87d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.24);color-scheme:dark;
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+body::before{content:none}
+h1,h2,h3,h4,p,dl,dd{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+button:disabled{opacity:.5;cursor:not-allowed}
+select option{background:var(--surface);color:var(--text)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite}
+@keyframes blink{50%{opacity:.3}}
+

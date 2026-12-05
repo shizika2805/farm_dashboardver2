@@ -1,0 +1,16 @@
+/* ---------- Charts ---------- */
+.chart-wrap{height:240px;width:100%;min-width:0}
+.chart-large{height:320px}
+.recharts-cartesian-axis-tick text,.recharts-label{font-size:12px}
+.recharts-wrapper:focus,.recharts-surface:focus{outline:none}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted)}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.chart-legend i{width:10px;height:10px;border-radius:50%}
+.chart-tooltip{min-width:210px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.18);font-size:13px}
+.chart-tooltip>strong{display:block;font-size:14px}
+.chart-tooltip>small{display:block;color:var(--muted);margin-bottom:6px}
+.chart-tooltip>div{display:flex;align-items:center;gap:8px;padding:2px 0}
+.chart-tooltip>div>i{width:8px;height:8px;border-radius:50%}
+.chart-tooltip>div>span{flex:1}
+.chart-tooltip p{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-weight:600}
+

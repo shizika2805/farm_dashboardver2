@@ -1,0 +1,50 @@
+/* ---------- Product polish ---------- */
+.sidebar{box-shadow:inset -1px 0 rgba(0,0,0,.08)}
+.brand-logo{width:44px!important;height:44px!important;min-width:44px;min-height:44px;max-width:44px;max-height:44px;flex-basis:44px;border-radius:13px}
+.brand strong{font-size:22px;letter-spacing:-.035em}
+.main{max-width:1320px;padding:34px 40px 56px}
+.page-head{align-items:center;margin-bottom:26px}
+.page-head h1{font-size:30px;letter-spacing:-.035em}
+.page-head p{font-size:14px}
+.clock{background:var(--surface);border-color:var(--line);border-radius:13px;box-shadow:none;backdrop-filter:none}
+.stack{gap:16px}
+.grid-2{gap:16px}
+.grid-3{gap:14px}
+.panel{background:var(--surface);border-color:var(--line);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:none}
+.panel-heading{padding:20px 22px 15px}
+.panel-heading h2{font-size:17px;letter-spacing:-.01em}
+.panel-body{padding:0 22px 22px}
+.button{border-radius:10px;transition:background-color .16s ease,border-color .16s ease,transform .16s ease}
+.button:hover:not(:disabled){transform:translateY(-1px)}
+.button-primary{background:var(--primary);border-color:var(--primary)}
+.button-primary:hover:not(:disabled){filter:brightness(1.04)}
+.badge{font-size:11px;letter-spacing:.01em}
+.field-check-card{background:var(--soft);border-color:color-mix(in srgb,var(--green) 13%,var(--line));border-radius:var(--radius);box-shadow:none}
+.field-check-icon{width:50px;height:50px;border-radius:14px;background:var(--primary);color:var(--on-primary)}
+.field-check-eyebrow{letter-spacing:.12em}
+.field-check-copy h2{letter-spacing:-.025em}
+.field-check-button{box-shadow:0 2px 5px rgba(20,50,30,.12)}
+.dashboard-data-note{padding-bottom:16px;font-size:12px}
+.home-crop-list{padding:2px 22px 0}
+.home-crop-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px 0;border-top:1px solid var(--line)}
+.home-crop-row:first-child{border-top:0}
+.home-crop-detail{min-width:0}
+.home-crop-detail strong{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:650}
+.home-crop-detail strong small{font-size:12px;font-weight:500;color:var(--muted)}
+.home-crop-detail>span{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.home-crop-state{padding:5px 10px;border-radius:999px;font-size:11px;font-weight:650;white-space:nowrap}
+.home-crop-state.needs-check{background:var(--danger-soft);color:var(--danger)}
+.home-crop-state.unclear{background:var(--warn-soft);color:var(--warn)}
+.home-crop-state.looks-ok{background:var(--soft);color:var(--green)}
+.home-crop-state.not-checked{background:var(--bg);color:var(--muted)}
+.stat{background:var(--bg);border-color:transparent;border-radius:12px}
+.crop-card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);text-align:left}
+.crop-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(19,42,28,.08)}
+.crop-card.selected{box-shadow:inset 0 0 0 1px var(--green),var(--shadow)}
+.finding{padding:18px 22px}
+.alert{border-radius:14px;box-shadow:none}
+.plain-select,.select-wrap,.field input,.field select{border-radius:10px}
+.nav-item{transition:background-color .16s ease,color .16s ease}
+.nav-item.active{background:#e5efdf;color:#17392c}
+:root[data-theme=dark] .nav-item.active{background:#123820;color:#dcefe0}
+
