@@ -10,7 +10,7 @@ import { FieldReport } from "@/components/field-report";
 export function HistoryView({ data, scans, startDate, onStartDate, onSelect, onRefresh, toast }: { data: FarmData; scans: Scan[]; startDate: string; onStartDate: (date: string) => void; onSelect: (scan: Scan) => void; onRefresh?: () => void; toast?: (message: string, error?: boolean) => void }) {
   const [tab, setTab] = useState("history"); const [media, setMedia] = useState<Capture | null>(null); const [confirming, setConfirming] = useState(false); const [deleting, setDeleting] = useState(false); const [months, setMonths] = useState(90); const [calendarOpen, setCalendarOpen] = useState(false);
   const [month, setMonth] = useState(new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth(), 1));
-  const min = dateKey(new Date(Date.now() + DAY)); const max = dateKey(new Date(Date.now() + 30 * DAY));
+  const min = dateKey(new Date(new Date().getTime() + DAY)); const max = dateKey(new Date(new Date().getTime() + 30 * DAY));
   const validation = evaluateSavedForecasts(data.predictions || [], scans, Intl.DateTimeFormat().resolvedOptions().timeZone);
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(); const offset = month.getDay();
   async function deleteScans(ids: string[]) {
