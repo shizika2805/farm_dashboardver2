@@ -20,7 +20,7 @@ function actionFor(scan: Scan | undefined) {
 
 export function FieldReport({ data, scans, days, startDate }: { data: FarmData; scans: Scan[]; days: number; startDate: string }) {
   const report = useMemo(() => {
-    const cutoff = Date.now() - days * DAY;
+    const cutoff = new Date().getTime() - days * DAY;
     const recent = scans.filter(scan => new Date(scan.capturedAt).getTime() >= cutoff);
     const stats = summarize(recent);
     const checkedDays = new Set(recent.map(scan => dateKey(scan.capturedAt))).size;
@@ -50,7 +50,7 @@ export function FieldReport({ data, scans, days, startDate }: { data: FarmData; 
   }, [scans, days, startDate]);
 
   const endDate = dateKey(new Date());
-  const startLabel = dateLabel(new Date(Date.now() - (days - 1) * DAY));
+  const startLabel = dateLabel(new Date(new Date().getTime() - (days - 1) * DAY));
   const endLabel = dateLabel(endDate);
   const latestFlag = report.priorityFlag || report.flagged[0];
   const affectedShare = report.stats.total ? Math.round(report.stats.affected / report.stats.total * 100) : 0;
