@@ -51,15 +51,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (!authorized(request)) return Response.json({ error: "System testing access is not configured or authorized." }, { status: 401 });
   const body = await request.json().catch(() => ({}));
-  const module = typeof body.module === "string" ? body.module : "all";
-  if (!["all", "image", "ml", "camera", "api", "database", "gps", "dashboard", "performance", "reliability"].includes(module)) {
+  const testModule = typeof body.module === "string" ? body.module : "all";
+  if (!["all", "image", "ml", "camera", "api", "database", "gps", "dashboard", "performance", "reliability"].includes(testModule)) {
     return Response.json({ error: "Unknown module." }, { status: 400 });
   }
   try {
     // The runner performs bounded, read-only HTTP probes and writes only local report files.
     const { stdout } = await execFile("python3", [path.join(process.cwd(), "scripts", "system_test.py")], {
       cwd: process.cwd(), timeout: 60_000, maxBuffer: 1_000_000,
-      env: { ...process.env, SYSTEM_TEST_OUTPUT_DIR: artifacts, SYSTEM_TEST_MODULE: module },
+      env: { ...process.env, SYSTEM_TEST_OUTPUT_DIR: artifacts, SYSTEM_TEST_MODULE: testModule },
     });
     return Response.json({ ok: true, output: stdout });
   } catch (error) {
