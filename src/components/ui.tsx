@@ -5,14 +5,8 @@ import { CROPS, type CropFilter } from "@/lib/types";
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`brand ${compact ? "brand-dark" : ""}`}>
-      <img
-        src="/images/lookupdrone-logo.png"
-        alt="Look UpDrone logo"
-        className="brand-logo"
-      />
       <div>
-        <strong>Look UpDrone</strong>
-        <small>CROP INTELLIGENCE</small>
+        <strong>LookUp Drone</strong>
       </div>
     </div>
   );
