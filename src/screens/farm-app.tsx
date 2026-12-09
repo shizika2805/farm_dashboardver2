@@ -14,6 +14,7 @@ import { DashboardScreen } from "./dashboard-screen";
 import { MonitoringSetup } from "./monitoring-setup";
 import { LiveScreen } from "./live-screen";
 import { HealthScreen } from "./health-screen";
+import { FieldTrackerScreen } from "./field-tracker-screen";
 import { HistoryView } from "./history-view";
 import { SettingsView } from "./settings-view";
 
@@ -158,6 +159,8 @@ export default function FarmApp() {
             {page === "dashboard" && <DashboardScreen data={data} navigate={navigate} onStartMonitoring={() => navigate("monitor")} onTrackField={() => { setTrackField(true); navigate("live"); }} onSelect={setFinding} clock={clock}/>}
 
             {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")}/>}
+
+            {page === "tracker" && <FieldTrackerScreen data={data} onSelectFarm={async farmId => { await fetch("/api/farms", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ farmId }) }); void refresh(); }}/>}
 
             {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast}/>}
 
