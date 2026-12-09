@@ -358,9 +358,21 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
             <h2 style={{ fontSize: 17, fontWeight: 700 }}>
               Observation Details · {cropName(selectedScan.crop)}
             </h2>
-            <button type="button" className="button button-compact" onClick={() => setSelectedScan(null)}>
-              Close
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              {selectedScan.latitude !== null && selectedScan.longitude !== null && viewMode === "list" && (
+                <button
+                  type="button"
+                  className="button button-compact button-primary"
+                  onClick={() => setViewMode("map")}
+                >
+                  <MapPin size={14} />
+                  View on Map
+                </button>
+              )}
+              <button type="button" className="button button-compact" onClick={() => setSelectedScan(null)}>
+                Close
+              </button>
+            </div>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
             {selectedScan.captureId && (
