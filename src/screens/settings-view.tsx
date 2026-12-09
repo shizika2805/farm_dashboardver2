@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Bell, Copy, KeyRound, Lock, LogOut, LoaderCircle, Moon, RefreshCw, Save, Sun, User, HelpCircle } from "lucide-react";
+import { Bell, Copy, KeyRound, Lock, LogOut, LoaderCircle, Moon, Save, Sun, User, HelpCircle } from "lucide-react";
 import type { FarmData } from "@/lib/types";
 import { STATUS_COLORS } from "@/lib/types";
 import type { DashboardLanguage } from "@/components/dashboard/dashboard-copy";
