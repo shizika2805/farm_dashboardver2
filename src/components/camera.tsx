@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { ArrowRight, Camera, Check, Circle, LoaderCircle, Maximize2, Minimize2, Power, Square, Video, VideoOff } from "lucide-react";
+import { ArrowRight, Circle, LoaderCircle, Maximize2, Minimize2, Power, Square, Video, VideoOff } from "lucide-react";
 import { STATUS_COLORS, STATUS_LABELS, cropName, type CropFilter, type Detection, type FarmData, type HealthStatus } from "@/lib/types";
 import { CropSelect } from "./ui";
 import { uncertaintyLabel, remember } from "./camera-parts/camera-helpers";
@@ -37,8 +37,8 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
   const { cameraCardRef, fullView, toggleFullView } = useCameraFullscreen(toast);
 
   const {
-    saveRequestedRef, saveClientIdRef, savePending, setSavePending,
-    saveMessage, setSaveMessage, resetSave, requestObservationSave,
+    saveRequestedRef, saveClientIdRef, setSavePending,
+    saveMessage, setSaveMessage, resetSave,
   } = useObservationSave();
 
   const {
@@ -81,12 +81,13 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
     : [];
   shownRef.current = shown;
   const known = shown.filter(d => d.status !== "unknown");
-  const note = !live || modelNote ? ""
-    : data.modelConnected ? (autoCapture ? "Detection is on. A detected frame is saved at most every 30 seconds while this view is open." : "Detection is on. Press Save observation when the view shows the plant you checked.")
-    : piFresh ? "Showing detections sent by your Raspberry Pi."
-    : "Detection is off because no model is connected yet. The camera works now, and boxes will appear here once your model is connected.";
+  const note = modelNote || (!live
+    ? (autoCapture ? "Automatic capture starts when the camera and detection model are connected. Keep this view open." : "")
+    : data.modelConnected ? (autoCapture ? "Automatic capture is on. When a plant is detected, a frame is saved to History at most every 30 seconds while this view is open." : "Detection is on. Open live view to save observations automatically.")
+    : piFresh ? "Showing detections sent by your Raspberry Pi. Automatic capture requires a connected model."
+    : "Detection and automatic capture are unavailable because no model is connected yet.");
 
-  const { busy, recording, seconds, capture, record } = useCameraCapture({
+  const { busy, recording, seconds, record } = useCameraCapture({
     data,
     shown,
     shownRef,
@@ -147,8 +148,6 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
       {!compact && (
         <>
           <div className="camera-controls">
-            <button className="button button-primary" onClick={() => void capture()} disabled={!live || busy || recording}><Camera size={17}/>Capture</button>
-            <button className="button" onClick={requestObservationSave} disabled={!live || !data.modelConnected || busy || recording}>{savePending ? "Cancel save" : <><Check size={16}/>Save observation</>}</button>
             <button className={`button ${recording ? "button-recording" : ""}`} onClick={record} disabled={!live || busy}>
               {recording ? <Square size={14} fill="currentColor"/> : <Circle size={14} className="record-dot"/>}{recording ? "Stop" : "Record"}
             </button>

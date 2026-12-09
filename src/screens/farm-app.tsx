@@ -28,7 +28,6 @@ export default function FarmApp() {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [finding, setFinding] = useState<Scan | null>(null);
   const [trackField, setTrackField] = useState(false);
-  const [autoCapture, setAutoCapture] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [startDate, setStartDate] = useState(() => dateKey(new Date(Date.now() + DAY)));
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -76,7 +75,6 @@ export default function FarmApp() {
     try { localStorage.setItem("look-updrone-theme", value ? "dark" : "light"); } catch { /* theme still applies for this session if storage is unavailable */ }
   }
   function navigate(next: Page) {
-    if (next !== "live") setAutoCapture(false);
     setPage(next);
     window.history.pushState({}, "", next === "dashboard" ? "/" : `/?view=${next}`);
     window.scrollTo({ top: 0 });
@@ -102,7 +100,6 @@ export default function FarmApp() {
       const updated = await response.json();
       if (updated.user.farmId !== farmId || updated.settings.selectedCrop !== crop) throw new Error("The selected field or crop could not be confirmed.");
       setData(updated);
-      setAutoCapture(true);
       navigate("live");
       return true;
     } catch (error) {
@@ -181,7 +178,7 @@ export default function FarmApp() {
 
             {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")} onBegin={beginMonitoring}/>}
 
-            {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast} autoCapture={autoCapture}/>}
+            {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast}/>}
 
             {page === "health" && <HealthScreen data={data}/>}
 

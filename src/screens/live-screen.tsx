@@ -11,15 +11,14 @@ interface Props {
   changeCrop: (crop: CropFilter) => void;
   refresh: () => void;
   toast: (message: string, error?: boolean) => void;
-  autoCapture: boolean;
 }
 
-export function LiveScreen({ data, changeCrop, refresh, toast, autoCapture }: Props) {
+export function LiveScreen({ data, changeCrop, refresh, toast }: Props) {
   const battery = data.telemetry?.battery ?? null;
 
   return (
     <div className="grid-2">
-      <CameraPanel data={data} crop={data.settings.selectedCrop} onCropChange={changeCrop} onRefresh={refresh} toast={toast} autoCapture={autoCapture}/>
+      <CameraPanel data={data} crop={data.settings.selectedCrop} onCropChange={changeCrop} onRefresh={refresh} toast={toast} autoCapture/>
       <div className="stack">
         <section className="panel battery">
           <BatteryMedium size={30}/>
