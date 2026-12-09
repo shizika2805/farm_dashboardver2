@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
+import Script from "next/script";
 import "./globals.css";
 import "./styles/monitoring-setup.css";
 import "./styles/dashboard.css";
@@ -39,5 +40,14 @@ const previewCacheReset = `
 `;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en" suppressHydrationWarning><body>{process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: previewCacheReset }}/>} {children}</body></html>;
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        {process.env.NODE_ENV === "development" && (
+          <Script strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: previewCacheReset }} />
+        )}
+        {children}
+      </body>
+    </html>
+  );
 }
