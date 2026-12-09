@@ -32,3 +32,16 @@ ml/*-predicted.jpg
 /python
 /camera-full-view.patch
 *.before-*
+screenshots/
+
+# Local testing and temporary files
+screenshots/
+testset/
+:USERPROFILE\Downloads\farm_dashboard.tar.gz
+
+# Local testing files
+scripts/screenshot-all.js
+scripts/screenshot.js
+
+# Accidental downloaded archive
+:USERPROFILE\\Downloads\\farm_dashboard.tar.gz
