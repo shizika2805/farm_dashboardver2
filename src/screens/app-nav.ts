@@ -7,7 +7,7 @@ export const NAV: { id: Page; label: string; short: string; icon: LucideIcon }[]
   { id: "tracker", label: "Field Tracker", short: "Tracker", icon: MapPin },
   { id: "health", label: "Crop health", short: "Health", icon: Sprout },
   { id: "history", label: "Monitoring History", short: "History", icon: ChartNoAxesCombined },
-  { id: "follow-ups", label: "Follow-ups Module", short: "Follow-ups", icon: Clock },
+  { id: "follow-ups", label: "Reminder", short: "Reminder", icon: Clock },
   { id: "settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 export const HEAD: Record<Page, [string, string]> = {
@@ -17,6 +17,6 @@ export const HEAD: Record<Page, [string, string]> = {
   live: ["Drone live view", "See your camera, take photos, and check plants as you fly."],
   health: ["Crop health", "How each crop is doing, in plain terms."],
   history: ["Monitoring History", "Past crop scans and monitoring records."],
-  "follow-ups": ["Follow-ups Module", "Track and schedule follow-up visits for areas needing re-check."],
+  "follow-ups": ["Reminder", "Track and schedule follow-up visits for areas needing re-check."],
   settings: ["Settings", "Your account, password security, and help."],
 };

@@ -22,18 +22,18 @@ const FOLLOW_UP_STATUS_LABELS: Record<DashboardLanguage, Record<FollowUpStatus, 
 
 const ACTION_LABELS: Record<DashboardLanguage, Record<string, string>> = {
   en: {
-    schedule: "Schedule follow-up",
+    schedule: "Schedule reminder",
     reschedule: "Change date",
     complete: "Mark done",
     viewTracker: "View on map",
-    addNew: "Add new follow-up",
+    addNew: "Add new reminder",
   },
   fil: {
-    schedule: "I-schedule ang follow-up",
+    schedule: "I-schedule ang papaalala",
     reschedule: "Baguhin petsa",
     complete: "Markahin bilang tapos",
     viewTracker: "Tingnan sa mapa",
-    addNew: "Magdagdag ng bagong follow-up",
+    addNew: "Magdagdag ng bagong papaalala",
   },
 };
 
@@ -127,6 +127,14 @@ export function FollowUpsScreen({ data, language, onLocateScan }: Props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 80 }}>
+      <header className="page-head" style={{ padding: "16px 24px 0" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: "var(--text)" }}>{language === "en" ? "Reminder" : "Papaalala"}</h1>
+            <p style={{ margin: 4, fontSize: 14, color: "var(--muted)" }}>{language === "en" ? "Track and schedule follow-up visits for areas needing re-check." : "Itala ang mga pagpunta ng follow-up sa mga lugar na kailangang suriing muli."}</p>
+          </div>
+        </div>
+      </header>
 
       {/* Top bar: counts + add new */}
       <section className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -357,7 +365,7 @@ export function FollowUpsScreen({ data, language, onLocateScan }: Props) {
           })}
         {counts.upcoming === 0 && counts.overdue === 0 && counts.due === 0 && (
           <section className="panel" style={{ padding: 24, textAlign: "center", color: "var(--muted)" }}>
-            {language === "en" ? "No follow-ups scheduled yet." : "Walang follow-up na nakatakda pa."}
+            {language === "en" ? "No reminders scheduled yet." : "Walang papaalalang nakatakda pa."}
           </section>
         )}
       </section>
@@ -415,7 +423,7 @@ export function FollowUpsScreen({ data, language, onLocateScan }: Props) {
             <div style={{ height: "100%", width: `${progress}%`, background: STATUS_COLORS.healthy, borderRadius: 3 }}></div>
           </div>
           <p style={{ fontSize: 11, color: "var(--muted)", margin: 0 }}>
-            {counts.completed} of {totalTracked} {language === "en" ? "follow-ups done" : "follow-up na natapos"}
+            {counts.completed} of {totalTracked} {language === "en" ? "reminders done" : "papaalala na natapos"}
           </p>
         </section>
       )}
