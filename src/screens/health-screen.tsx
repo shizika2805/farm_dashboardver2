@@ -32,6 +32,7 @@ const STATUS_WORDS: Record<DashboardLanguage, Record<HealthStatus, StatusWords>>
 
 interface Props {
   data: FarmData;
+  language: DashboardLanguage;
   onLocateScan?: (scan: Scan) => void;
 }
 
@@ -42,10 +43,9 @@ const DATE_RANGES: { id: number | "all"; label: string }[] = [
   { id: "all", label: "All time" },
 ];
 
-export function HealthScreen({ data, onLocateScan }: Props) {
-  const [language, setLanguage] = useState<DashboardLanguage>("en");
-  const [days, setDays] = useState<number | "all">(7);
+export function HealthScreen({ data, language, onLocateScan }: Props) {
   const t = STATUS_WORDS[language];
+  const [days, setDays] = useState<number | "all">(7);
 
   const currentScans = useMemo(() => {
     if (days === "all") return data.scans;
@@ -68,11 +68,6 @@ export function HealthScreen({ data, onLocateScan }: Props) {
               ? "How each crop is doing, based on recorded scans for the selected period. Colors are the same across the whole system."
               : "Kung ano ang kondisyon ng bawat halaman, batay sa mga naitalang scans para sa napiling panahon. Pare-pareho ang kulay sa buong sistemang ito."}
           </p>
-          <div role="group" aria-label={language === "en" ? "Crop health language" : "Wika ng kalusugan ng pananim"}>
-            <button type="button" aria-pressed={language === "en"} onClick={() => setLanguage("en")} style={{ padding: "4px 10px", fontSize: 13, border: "1px solid var(--line)", borderRadius: 6, background: language === "en" ? "var(--surface)" : "transparent", cursor: "pointer" }}>EN</button>
-            <span style={{ fontSize: 12, color: "var(--muted)" }}> / </span>
-            <button type="button" aria-pressed={language === "fil"} onClick={() => setLanguage("fil")} style={{ padding: "4px 10px", fontSize: 13, border: "1px solid var(--line)", borderRadius: 6, background: language === "fil" ? "var(--surface)" : "transparent", cursor: "pointer" }}>FIL</button>
-          </div>
         </div>
 
         <div style={{ display: "flex", gap: 6, minWidth: 150 }}>

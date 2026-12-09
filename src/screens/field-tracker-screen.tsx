@@ -4,17 +4,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, List, Map as MapIcon, MapPin } from "lucide-react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { CROPS, STATUS_COLORS, STATUS_LABELS, cropName, type CropFilter, type FarmData, type HealthStatus, type Scan } from "@/lib/types";
+import { statusNames, type DashboardLanguage } from "@/components/dashboard/dashboard-copy";
 import { loadLeaflet } from "@/components/map/load-leaflet";
 
 const TRACKER_STATUSES: HealthStatus[] = ["healthy", "wilting", "disease", "pest"];
 
-const CONDITION_LABELS: Record<HealthStatus, string> = {
-  healthy: "Healthy",
-  wilting: "Wilting",
-  disease: "Possible Disease",
-  pest: "Possible Pest",
-  unknown: "Unknown",
-};
+function conditionLabels(language: DashboardLanguage): Record<HealthStatus, string> {
+  return language === "fil"
+    ? { healthy: "Malusog", wilting: "Nalalanta", disease: "Posibleng Sakit", pest: "Posibleng Peste", unknown: "Hindi Tiyak" }
+    : { healthy: "Healthy", wilting: "Wilting", disease: "Possible Disease", pest: "Possible Pest", unknown: "Unknown" };
+}
 
 interface FarmOption {
   id: string;
@@ -23,12 +22,13 @@ interface FarmOption {
 
 interface Props {
   data: FarmData;
+  language: DashboardLanguage;
   onSelectFarm?: (farmId: string) => void;
   focusedScanId?: string | null;
   onClearFocus?: () => void;
 }
 
-export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearFocus }: Props) {
+export function FieldTrackerScreen({ data, language, onSelectFarm, focusedScanId, onClearFocus }: Props) {
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
   const [cropFilter, setCropFilter] = useState<CropFilter>("all");
   const [conditionFilter, setConditionFilter] = useState<HealthStatus | "all">("all");
@@ -136,7 +136,7 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
         });
 
         marker.on("click", () => setSelectedScan(scan));
-        marker.bindTooltip(`${cropName(scan.crop)} · ${CONDITION_LABELS[scan.status]}`);
+        marker.bindTooltip(`${cropName(scan.crop)} · ${conditionLabels(language)[scan.status]}`);
         marker.addTo(layer);
       });
 
@@ -209,7 +209,7 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
             <option value="all">All conditions</option>
             {TRACKER_STATUSES.map(status => (
               <option key={status} value={status}>
-                {CONDITION_LABELS[status]}
+                {conditionLabels(language)[status]}
               </option>
             ))}
           </select>
@@ -258,7 +258,7 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
           {TRACKER_STATUSES.map(status => (
             <span key={status} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600 }}>
               <i style={{ width: 10, height: 10, borderRadius: "50%", background: STATUS_COLORS[status], display: "inline-block" }} />
-              {CONDITION_LABELS[status]}
+              {conditionLabels(language)[status]}
             </span>
           ))}
         </div>
@@ -325,7 +325,7 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
                         <td>
                           <span className="classification">
                             <i style={{ background: STATUS_COLORS[scan.status] }} />
-                            {CONDITION_LABELS[scan.status]}
+                            {conditionLabels(language)[scan.status]}
                           </span>
                         </td>
                         <td>{Math.round(scan.confidence)}%</td>
@@ -405,7 +405,7 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
               <div>
                 <dt style={{ fontSize: 12, color: "var(--muted)" }}>Classification</dt>
                 <dd style={{ fontWeight: 600, color: STATUS_COLORS[selectedScan.status] }}>
-                  {CONDITION_LABELS[selectedScan.status]}
+                  {conditionLabels(language)[selectedScan.status]}
                   {selectedScan.disease ? ` (${selectedScan.disease})` : ""}
                 </dd>
               </div>

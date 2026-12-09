@@ -6,15 +6,18 @@ import type { CropFilter, FarmData } from "@/lib/types";
 import { CameraPanel } from "@/components/camera";
 import { FarmMap } from "@/components/farm-map";
 
+import type { DashboardLanguage } from "@/components/dashboard/dashboard-copy";
+
 interface Props {
   data: FarmData;
+  language: DashboardLanguage;
   changeCrop: (crop: CropFilter) => void;
   refresh: () => void;
   toast: (message: string, error?: boolean) => void;
   autoCapture: boolean;
 }
 
-export function LiveScreen({ data, changeCrop, refresh, toast, autoCapture }: Props) {
+export function LiveScreen({ data, language, changeCrop, refresh, toast, autoCapture }: Props) {
   const battery = data.telemetry?.battery ?? null;
 
   return (

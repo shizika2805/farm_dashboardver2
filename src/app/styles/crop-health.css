@@ -48,12 +48,10 @@
 .crop-health-legend-bar{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 28px;padding:14px 20px}
 .crop-health-legend-item{display:inline-flex!important;align-items:center;gap:8px;font-size:15px;font-weight:600}
 .crop-health-legend-item .legend-dot{display:inline-block;width:12px;height:12px;border-radius:3px;flex-shrink:0}
-.crop-health-donuts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.crop-donut-card{display:flex!important;flex-direction:column;align-items:center;gap:18px;padding:24px 20px}
-.crop-donut-chart{width:190px;height:190px}
-.crop-donut-center{inset:24px;padding:12px;text-align:center}
-.crop-donut-center strong{font-size:16px;font-weight:700;line-height:1.2}
-.crop-donut-center small{font-size:12px;color:var(--muted);margin-top:4px}
-.crop-donut-breakdown{width:100%;max-width:240px}
-@media (max-width:960px){.crop-health-donuts{grid-template-columns:1fr}}
+.crop-health-card{display:flex!important;flex-direction:row;align-items:center;gap:22px;padding:20px 24px!important}
+.crop-health-card .donut-chart{width:170px;height:170px!important;border-radius:50%!important;flex-shrink:0}
+.crop-health-card .donut-center{inset:26px!important;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+.crop-health-card .donut-center strong{font-size:17px;font-weight:700;line-height:1.2}
+.crop-health-card .donut-center small{font-size:11px;color:var(--muted);margin-top:4px}
+@media (max-width:760px){.crop-health-card{flex-direction:column;align-items:flex-start;gap:14px;padding:16px 18px!important}}
 

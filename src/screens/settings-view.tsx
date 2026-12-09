@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Activity, Copy, KeyRound, LoaderCircle, LogOut, Moon, RefreshCw, Save, Sun } from "lucide-react";
 import type { FarmData } from "@/lib/types";
+import type { DashboardLanguage } from "@/components/dashboard/dashboard-copy";
 import { HelpView } from "./help-view";
 
 type ComponentHealth = { database: string; model: string; camera: string; drone: { status: string; lastSeen: string | null; ageSeconds: number | null } };
@@ -52,6 +53,7 @@ function ComponentStatusPanel() {
 
 interface Props {
   data: FarmData;
+  language: DashboardLanguage;
   refresh: () => void;
   toast: (message: string, error?: boolean) => void;
   dark: boolean;
@@ -59,7 +61,7 @@ interface Props {
   onLogout: () => void;
 }
 
-export function SettingsView({ data, refresh, toast, dark, setDark, onLogout }: Props) {
+export function SettingsView({ data, language, refresh, toast, dark, setDark, onLogout }: Props) {
   const [tab, setTab] = useState<"account" | "help">("account");
   const [saving, setSaving] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState("");

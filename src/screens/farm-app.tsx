@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Check, LoaderCircle, LogOut, Moon, RefreshCw, Sun, TriangleAlert, WifiOff, X } from "lucide-react";
 import { DAY, dateKey, filteredScans, forecastSummary } from "@/lib/analytics";
 import { CROPS, STATUS_LABELS, cropName, type CropFilter, type Page, type Scan } from "@/lib/types";
+import type { DashboardLanguage } from "@/components/dashboard/dashboard-copy";
 import { adviceFor } from "@/lib/advice";
 import { ScanDetail } from "@/components/scan-detail";
 import { Brand, Modal } from "@/components/ui";
@@ -25,6 +26,7 @@ export default function FarmApp() {
   const [page, setPage] = useState<Page>("dashboard");
   const [days, setDays] = useState(30);
   const [focus, setFocus] = useState<CropFilter>("all");
+  const [language, setLanguage] = useState<DashboardLanguage>("en");
   const [dark, setDarkState] = useState(false);
   const [clock, setClock] = useState<Date | null>(null);
   const [online, setOnline] = useState(true);
@@ -162,12 +164,17 @@ export default function FarmApp() {
         {page !== "dashboard" && page !== "monitor" && <header className="page-head">
           <div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
           <div className="head-tools">
-            <div className="clock" aria-label="Current date and time">
+            <div className="clock" aria-label={language === "fil" ? "Kasalukuyang petsa at oras" : "Current date and time"}>
               <CalendarDays size={20}/>
               <div>
-                <strong>{clock ? clock.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Today"}</strong>
-                <span>{clock ? clock.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—"}</span>
+                <strong>{clock ? clock.toLocaleDateString(language === "fil" ? "fil-PH" : "en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Today"}</strong>
+                <span>{clock ? clock.toLocaleTimeString(language === "fil" ? "fil-PH" : "en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—"}</span>
               </div>
+            </div>
+            <div role="group" aria-label={language === "fil" ? "Wika" : "Language"}>
+              <button type="button" aria-pressed={language === "en"} onClick={() => setLanguage("en")} style={{ padding: "2px 8px", fontSize: 12, border: "1px solid var(--line)", borderRadius: 4, background: language === "en" ? "var(--surface)" : "transparent", cursor: "pointer" }}>EN</button>
+              <span style={{ fontSize: 11, color: "var(--muted)", margin: "0 4px" }}> / </span>
+              <button type="button" aria-pressed={language === "fil"} onClick={() => setLanguage("fil")} style={{ padding: "2px 8px", fontSize: 12, border: "1px solid var(--line)", borderRadius: 4, background: language === "fil" ? "var(--surface)" : "transparent", cursor: "pointer" }}>FIL</button>
             </div>
             <button className="icon-button mobile-only" onClick={() => setDark(!dark)} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
           </div>
@@ -187,13 +194,14 @@ export default function FarmApp() {
 
             {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")} onBegin={beginMonitoring}/>}
 
-            {page === "tracker" && <FieldTrackerScreen data={data} focusedScanId={focusedScanId} onClearFocus={() => setFocusedScanId(null)} onSelectFarm={async farmId => { await fetch("/api/farms", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ farmId }) }); void refresh(); }}/>}
+            {page === "tracker" && <FieldTrackerScreen data={data} language={language} focusedScanId={focusedScanId} onClearFocus={() => setFocusedScanId(null)} onSelectFarm={async farmId => { await fetch("/api/farms", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ farmId }) }); void refresh(); }}/>}
 
-            {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast} autoCapture={autoCapture}/>}
+            {page === "live" && <LiveScreen data={data} language={language} changeCrop={changeCrop} refresh={refresh} toast={toast} autoCapture={autoCapture}/>}
 
             {page === "health" && (
               <HealthScreen
                 data={data}
+                language={language}
                 onLocateScan={scan => {
                   setFocusedScanId(scan.id);
                   navigate("tracker");
@@ -202,12 +210,13 @@ export default function FarmApp() {
             )}
 
             {page === "history" && (
-              <div><HistoryView data={data} scans={data.scans} startDate={startDate} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
+              <div><HistoryView data={data} scans={data.scans} startDate={startDate} language={language} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
             )}
 
             {page === "notifications" && (
               <NotificationsScreen
                 data={data}
+                language={language}
                 onLocateScan={scan => {
                   setFocusedScanId(scan.id);
                   navigate("tracker");
@@ -215,7 +224,7 @@ export default function FarmApp() {
               />
             )}
 
-            {page === "settings" && <SettingsView data={data} refresh={refresh} toast={toast} dark={dark} setDark={setDark} onLogout={() => setLogoutOpen(true)}/>}
+            {page === "settings" && <SettingsView data={data} refresh={refresh} toast={toast} dark={dark} setDark={setDark} onLogout={() => setLogoutOpen(true)} language={language}/>}
           </div>
         )}
       </main>

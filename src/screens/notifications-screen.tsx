@@ -3,22 +3,20 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Bell, CheckCircle2, Clock, MapPin } from "lucide-react";
 import { STATUS_COLORS, cropName, type FarmData, type HealthStatus, type Scan } from "@/lib/types";
+import type { DashboardLanguage } from "@/components/dashboard/dashboard-copy";
 
 type FollowUpPhase = "before" | "during" | "after";
 
-const PHASE_LABELS: Record<FollowUpPhase, string> = {
-  before: "Before follow-up",
-  during: "During follow-up",
-  after: "After follow-up",
+const PHASE_LABELS: Record<DashboardLanguage, Record<FollowUpPhase, string>> = {
+  en: { before: "Before follow-up", during: "During follow-up", after: "After follow-up" },
+  fil: { before: "Bago ang follow-up", during: "Samantala sa follow-up", after: "Pagkatapos ng follow-up" },
 };
 
-const CONDITION_LABELS: Record<HealthStatus, string> = {
-  healthy: "Healthy",
-  wilting: "Wilting",
-  disease: "Possible Disease",
-  pest: "Possible Pest",
-  unknown: "Unknown",
-};
+function conditionLabels(language: DashboardLanguage): Record<HealthStatus, string> {
+  return language === "fil"
+    ? { healthy: "Malusog", wilting: "Nalalanta", disease: "Posibleng Sakit", pest: "Posibleng Peste", unknown: "Hindi Tiyak" }
+    : { healthy: "Healthy", wilting: "Wilting", disease: "Possible Disease", pest: "Possible Pest", unknown: "Unknown" };
+}
 
 function getFollowUpPhase(scan: Scan): FollowUpPhase {
   const ageHours = (Date.now() - new Date(scan.capturedAt).getTime()) / 3600000;
@@ -27,9 +25,19 @@ function getFollowUpPhase(scan: Scan): FollowUpPhase {
   return "after";
 }
 
-function getPhaseMessage(phase: FollowUpPhase, scan: Scan): string {
+function getPhaseMessage(phase: FollowUpPhase, scan: Scan, language: DashboardLanguage): string {
   const crop = cropName(scan.crop);
-  const condition = CONDITION_LABELS[scan.status];
+  const labels = conditionLabels(language);
+  const condition = labels[scan.status];
+  if (language === "fil") {
+    if (phase === "before") {
+      return `May follow-up na kailangan: ${condition} ay naitala sa ${crop}. Maghanda para i-re-check ang lugar na ito.`;
+    }
+    if (phase === "during") {
+      return `Nasa window ang follow-up: I-check ang ${crop} sa lugar na ito para sa pag-unlad ng ${condition.toLowerCase()}.`;
+    }
+    return `Natapos na ang window ng follow-up: Suriin ang ${crop} (${condition.toLowerCase()}) at kumalma kung kailangan pa ng check.`;
+  }
   if (phase === "before") {
     return `Upcoming follow-up needed: ${condition} detected on ${crop}. Prepare to re-check this area.`;
   }
@@ -41,10 +49,11 @@ function getPhaseMessage(phase: FollowUpPhase, scan: Scan): string {
 
 interface Props {
   data: FarmData;
+  language: DashboardLanguage;
   onLocateScan: (scan: Scan) => void;
 }
 
-export function NotificationsScreen({ data, onLocateScan }: Props) {
+export function NotificationsScreen({ data, language, onLocateScan }: Props) {
   const [phaseFilter, setPhaseFilter] = useState<FollowUpPhase | "all">("all");
 
   const flaggedScans = useMemo(() => {
@@ -86,7 +95,7 @@ export function NotificationsScreen({ data, onLocateScan }: Props) {
               className={`button button-compact ${phaseFilter === phase ? "button-primary" : ""}`}
               onClick={() => setPhaseFilter(phase)}
             >
-              {phase === "all" ? "All" : PHASE_LABELS[phase]}
+              {phase === "all" ? "All" : PHASE_LABELS[language][phase]}
             </button>
           ))}
         </div>
@@ -117,18 +126,18 @@ export function NotificationsScreen({ data, onLocateScan }: Props) {
                   <strong style={{ fontSize: 16 }}>{cropName(scan.crop)}</strong>
                   <span className="classification" style={{ fontWeight: 600 }}>
                     <i style={{ background: STATUS_COLORS[scan.status] }} />
-                    {CONDITION_LABELS[scan.status]}
+                    {conditionLabels(language)[scan.status]}
                   </span>
                   <span
                     className="badge badge-neutral"
                     style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
                   >
                     {phase === "before" ? <Clock size={12} /> : phase === "during" ? <AlertTriangle size={12} /> : <CheckCircle2 size={12} />}
-                    {PHASE_LABELS[phase]}
+                    {PHASE_LABELS[language][phase]}
                   </span>
                 </div>
 
-                <p style={{ fontSize: 14, margin: 0 }}>{getPhaseMessage(phase, scan)}</p>
+                <p style={{ fontSize: 14, margin: 0 }}>{getPhaseMessage(phase, scan, language)}</p>
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", fontSize: 12, color: "var(--muted)" }}>
                   <span>
