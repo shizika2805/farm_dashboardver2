@@ -6,7 +6,7 @@ export const NAV: { id: Page; label: string; short: string; icon: LucideIcon }[]
   { id: "monitor", label: "Start Monitoring", short: "Monitor", icon: Video },
   { id: "tracker", label: "Field Tracker", short: "Tracker", icon: MapPin },
   { id: "health", label: "Crop health", short: "Health", icon: Sprout },
-  { id: "history", label: "History & predictions", short: "History", icon: ChartNoAxesCombined },
+  { id: "history", label: "Monitoring History", short: "History", icon: ChartNoAxesCombined },
   { id: "settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 export const HEAD: Record<Page, [string, string]> = {

@@ -191,10 +191,7 @@ export default function FarmApp() {
             {page === "health" && <HealthScreen data={data}/>}
 
             {page === "history" && (
-              <>
-                <PredictionAlert forecast={forecast} startDate={startDate} endDate={forecastEnd} isDemo={data.user.isDemo}/>
-                <div><HistoryView data={data} scans={data.scans} startDate={startDate} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
-              </>
+              <div><HistoryView data={data} scans={data.scans} startDate={startDate} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
             )}
 
             {page === "settings" && <SettingsView data={data} refresh={refresh} toast={toast} dark={dark} setDark={setDark} onLogout={() => setLogoutOpen(true)}/>}
