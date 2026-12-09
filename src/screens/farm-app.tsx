@@ -33,7 +33,6 @@ export default function FarmApp() {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [finding, setFinding] = useState<Scan | null>(null);
   const [focusedScanId, setFocusedScanId] = useState<string | null>(null);
-  const [trackField, setTrackField] = useState(false);
   const [autoCapture, setAutoCapture] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [startDate, setStartDate] = useState(() => dateKey(new Date(Date.now() + DAY)));
@@ -74,7 +73,6 @@ export default function FarmApp() {
 
   useEffect(() => { setClock(new Date()); const interval = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(interval); }, []);
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; }, [dark]);
-  useEffect(() => { if (page === "live" && trackField) { document.getElementById("field-map")?.scrollIntoView({ behavior: "smooth", block: "start" }); setTrackField(false); } }, [page, trackField]);
 
   function setDark(value: boolean) {
     setDarkState(value);
@@ -190,7 +188,7 @@ export default function FarmApp() {
           <div className="stack">
             {data.user.isDemo && page !== "settings" && <div className="notice"><span>You are looking at a demo farm with sample data.</span><a href="/login?mode=register">Create your own account</a></div>}
 
-            {page === "dashboard" && <DashboardScreen data={data} navigate={navigate} onStartMonitoring={() => navigate("monitor")} onTrackField={() => { setTrackField(true); navigate("live"); }} onSelect={setFinding} clock={clock}/>}
+            {page === "dashboard" && <DashboardScreen data={data} navigate={navigate} onStartMonitoring={() => navigate("monitor")} onTrackField={() => navigate("tracker")} onSelect={setFinding} clock={clock}/>}
 
             {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")} onBegin={beginMonitoring}/>}
 
