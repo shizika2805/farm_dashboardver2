@@ -6,6 +6,7 @@ export type PendingUploadType = "capture" | "recording" | "observation";
 export interface PendingUpload {
   id: string;
   userId: string;
+  farmId?: string; // Missing on pre-migration uploads: they belong to the original farm.
   type: PendingUploadType;
   dataUrl: string;
   createdAt: number;
@@ -80,7 +81,7 @@ export async function syncLocalUploads(userId: string) {
           const response = await fetch("/api/detect", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ image: item.dataUrl, record: true, clientId: item.id }),
+            body: JSON.stringify({ image: item.dataUrl, record: true, clientId: item.id, farmId: item.farmId || item.userId }),
           });
           const result = await response.json().catch(() => ({}));
           if (result.savedCaptureId) {
@@ -94,7 +95,7 @@ export async function syncLocalUploads(userId: string) {
         const response = await fetch("/api/captures", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dataUrl: item.dataUrl, type: item.type === "recording" ? "recording" : "capture", clientId: item.id, detections: item.detections }),
+          body: JSON.stringify({ dataUrl: item.dataUrl, farmId: item.farmId || item.userId, type: item.type === "recording" ? "recording" : "capture", clientId: item.id, detections: item.detections }),
         });
         if (!response.ok) break;
         await removeLocalUpload(item.id);

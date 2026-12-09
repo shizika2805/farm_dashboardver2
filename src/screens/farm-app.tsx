@@ -11,6 +11,7 @@ import { usePendingUploads } from "@/data/use-pending-uploads";
 import { useDeviceTelemetry } from "@/data/use-device-telemetry";
 import { NAV, HEAD } from "./app-nav";
 import { DashboardScreen } from "./dashboard-screen";
+import { MonitoringSetup } from "./monitoring-setup";
 import { LiveScreen } from "./live-screen";
 import { HealthScreen } from "./health-screen";
 import { HistoryView } from "./history-view";
@@ -26,6 +27,7 @@ export default function FarmApp() {
   const [online, setOnline] = useState(true);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [finding, setFinding] = useState<Scan | null>(null);
+  const [trackField, setTrackField] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [startDate, setStartDate] = useState(() => dateKey(new Date(Date.now() + DAY)));
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,13 +48,14 @@ export default function FarmApp() {
     window.addEventListener("offline", offlineNow);
     window.addEventListener("focus", syncOnFocus);
     document.addEventListener("visibilitychange", syncWhenVisible);
-    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    const isDevPreview = process.env.NODE_ENV === "development" && (window.location.hostname.endsWith(".e2b.app") || window.location.hostname.endsWith(".arena.site"));
+    if ("serviceWorker" in navigator && !isDevPreview) void navigator.serviceWorker.register("/sw.js").catch(() => {});
     void refresh();
     const interval = setInterval(() => void refresh(), 15000);
     setDarkState(localStorage.getItem("look-updrone-theme") === "dark");
     const syncPage = () => {
       const value = new URLSearchParams(window.location.search).get("view");
-      setPage(NAV.some(item => item.id === value) ? (value as Page) : "dashboard");
+      setPage((value === "live" || NAV.some(item => item.id === value)) ? (value as Page) : "dashboard");
     };
     syncPage();
     window.addEventListener("popstate", syncPage);
@@ -64,6 +67,7 @@ export default function FarmApp() {
 
   useEffect(() => { setClock(new Date()); const interval = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(interval); }, []);
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; }, [dark]);
+  useEffect(() => { if (page === "live" && trackField) { document.getElementById("field-map")?.scrollIntoView({ behavior: "smooth", block: "start" }); setTrackField(false); } }, [page, trackField]);
 
   function setDark(value: boolean) {
     setDarkState(value);
@@ -89,7 +93,7 @@ export default function FarmApp() {
     try {
       const response = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) });
       if (!response.ok) throw new Error();
-      try { localStorage.removeItem("lookupdrone-last-farm"); } catch { /* storage may be disabled */ }
+      try { localStorage.removeItem("lookupdrone-last-farm"); if (data) for (const key of Object.keys(localStorage)) if (key.startsWith(`lookupdrone-dashboard:${data.user.id}:`)) localStorage.removeItem(key); } catch { /* storage may be disabled */ }
       window.location.href = "/login";
     } catch { toast("Could not log out. Please try again.", true); }
   }
@@ -107,12 +111,12 @@ export default function FarmApp() {
   const forecastEnd = new Date(new Date(startDate + "T12:00:00").getTime() + 6 * DAY);
 
   return (
-    <div className="app">
+    <div className={`app${page === "dashboard" ? " dashboard-active" : ""}`}>
       <aside className="sidebar">
         <a className="brand-link" href="/" onClick={event => { event.preventDefault(); navigate("dashboard"); }} aria-label="Look UpDrone dashboard"><Brand/></a>
         <nav aria-label="Main navigation">
           {NAV.map(item => (
-            <button key={item.id} className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={page === item.id ? "page" : undefined}>
+            <button key={item.id} className={`nav-item ${(page === item.id || (item.id === "monitor" && page === "live")) ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={(page === item.id || (item.id === "monitor" && page === "live")) ? "page" : undefined}>
               <item.icon size={21}/>
               <span className="nav-long">{item.label}</span>
               <span className="nav-short">{item.short}</span>
@@ -127,7 +131,7 @@ export default function FarmApp() {
       </aside>
 
       <main className="main">
-        <header className="page-head">
+        {page !== "dashboard" && page !== "monitor" && <header className="page-head">
           <div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
           <div className="head-tools">
             <div className="clock" aria-label="Current date and time">
@@ -139,7 +143,7 @@ export default function FarmApp() {
             </div>
             <button className="icon-button mobile-only" onClick={() => setDark(!dark)} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
           </div>
-        </header>
+        </header>}
 
         {(!online || pendingUploads > 0) && <div className="offline-banner" role="status">{!online ? <WifiOff size={18}/> : <RefreshCw size={18}/>}<span><strong>{!online ? "You’re offline." : `${pendingUploads} item${pendingUploads === 1 ? "" : "s"} waiting to upload or retry.`}</strong> {!online ? "Saved photos stay on this device and sync when the connection returns. Live detection is unavailable." : "Keep this browser profile open or available until upload and classification retries finish."}</span></div>}
 
@@ -151,11 +155,13 @@ export default function FarmApp() {
           <div className="stack">
             {data.user.isDemo && page !== "settings" && <div className="notice"><span>You are looking at a demo farm with sample data.</span><a href="/login?mode=register">Create your own account</a></div>}
 
-            {page === "dashboard" && <DashboardScreen data={data} week={week} findings={findings} alert={<PredictionAlert forecast={forecast} startDate={startDate} endDate={forecastEnd} isDemo={data.user.isDemo} onView={() => navigate("history")}/>} navigate={navigate} changeCrop={changeCrop} refresh={refresh} toast={toast}/>}
+            {page === "dashboard" && <DashboardScreen data={data} navigate={navigate} onStartMonitoring={() => navigate("monitor")} onTrackField={() => { setTrackField(true); navigate("live"); }} onSelect={setFinding} clock={clock}/>}
+
+            {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")}/>}
 
             {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast}/>}
 
-            {page === "health" && <HealthScreen data={data} findings={findings} days={days} setDays={setDays} focus={focus} setFocus={setFocus}/>}
+            {page === "health" && <HealthScreen data={data}/>}
 
             {page === "history" && (
               <>

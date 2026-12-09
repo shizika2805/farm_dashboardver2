@@ -10,8 +10,22 @@ export const users = pgTable("farm_users", {
   recoveryCodeHash: text("recovery_code_hash"),
   passwordHash: text("password_hash"),
   isDemo: boolean("is_demo").default(false).notNull(),
+  setupComplete: boolean("setup_complete").default(true).notNull(),
+  farmLocation: text("farm_location"),
+  farmBoundary: jsonb("farm_boundary").$type<[number, number][]>(),
+  farmCrops: jsonb("farm_crops").$type<string[]>(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+// The original farm keeps the user's UUID so legacy records and queued uploads can be assigned safely.
+export const farms = pgTable("farms", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull(),
+  location: text("location"),
+  boundary: jsonb("boundary").$type<[number, number][]>(),
+  crops: jsonb("crops").$type<string[]>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, table => [index("farms_user_idx").on(table.userId)]);
 export const sessions = pgTable("farm_sessions", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
@@ -30,6 +44,7 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
 
 export const settings = pgTable("farm_settings", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).primaryKey(),
+  selectedFarmId: uuid("selected_farm_id").references(() => farms.id, { onDelete: "set null" }),
   streamUrl: text("stream_url").default("").notNull(),
   confidence: integer("confidence").default(75).notNull(),
   selectedCrop: text("selected_crop").default("all").notNull(),
@@ -39,6 +54,7 @@ export const settings = pgTable("farm_settings", {
 export const captures = pgTable("farm_captures", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  farmId: uuid("farm_id").references(() => farms.id, { onDelete: "cascade" }).notNull(),
   type: text("type").notNull(),
   dataUrl: text("data_url").notNull(),
   clientId: text("client_id"),
@@ -52,6 +68,7 @@ export const captures = pgTable("farm_captures", {
 export const scans = pgTable("crop_scans", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  farmId: uuid("farm_id").references(() => farms.id, { onDelete: "cascade" }).notNull(),
   captureId: uuid("capture_id").references(() => captures.id, { onDelete: "set null" }),
   crop: text("crop").notNull(),
   status: text("status").notNull(),
@@ -69,6 +86,7 @@ export const scans = pgTable("crop_scans", {
 export const predictionSnapshots = pgTable("crop_prediction_snapshots", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  farmId: uuid("farm_id").references(() => farms.id, { onDelete: "cascade" }).notNull(),
   crop: text("crop").notNull(),
   issueDate: text("issue_date").notNull(),
   targetDate: text("target_date").notNull(),
@@ -77,7 +95,7 @@ export const predictionSnapshots = pgTable("crop_prediction_snapshots", {
   modelVersion: text("model_version").default("linear-trend-14d-v1").notNull(),
   generatedAt: timestamp("generated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
-  uniqueIndex("crop_prediction_identity_idx").on(table.userId, table.crop, table.issueDate, table.targetDate),
+  uniqueIndex("crop_prediction_farm_identity_idx").on(table.farmId, table.crop, table.issueDate, table.targetDate),
   index("crop_prediction_user_issue_idx").on(table.userId, table.issueDate),
 ]);
 export const datasetImages = pgTable("dataset_images", {

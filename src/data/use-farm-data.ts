@@ -21,13 +21,14 @@ export function useFarmData() {
       if (response.status === 401) { window.location.href = "/login"; return; }
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
+      if (result.user?.setupComplete === false) { window.location.href = "/setup"; return; }
       setData(result);
       setError("");
       try { localStorage.setItem("lookupdrone-last-farm", JSON.stringify(result)); } catch { /* storage may be disabled or full */ }
       if (!result.user.isDemo && navigator.onLine) {
         const issueDate = dateKey(new Date());
         const forecastStart = dateKey(new Date(Date.now() + DAY));
-        const key = `lookupdrone-prediction-snapshot:${result.user.id}`;
+        const key = `lookupdrone-prediction-snapshot:${result.user.id}:${result.user.farmId}`;
         let marker: string[] = [];
         try { marker = localStorage.getItem(key)?.split("|") || []; } catch { /* server snapshotting still works when browser storage is blocked */ }
         const recentAttempt = Date.now() - forecastAttemptedAt.current < 300000 || (marker[0] === issueDate && (marker[1] === "saved" || Date.now() - Number(marker[2]) < 300000));
@@ -38,7 +39,7 @@ export function useFarmData() {
           void fetch("/api/predictions", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ issueDate, startDate: forecastStart, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+            body: JSON.stringify({ farmId: result.user.farmId, issueDate, startDate: forecastStart, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
           }).then(async response => {
             const snapshot = await response.json().catch(() => ({}));
             if (response.ok && snapshot.saved > 0) { try { localStorage.setItem(key, `${issueDate}|saved|${Date.now()}`); } catch { /* optional duplicate-suppression marker */ } }

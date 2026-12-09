@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, LoaderCircle, Copy } from "lucide-react";
-import { Brand } from "@/components/ui";
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Copy, Leaf, MapPin, ScanLine } from "lucide-react";
 
 type Mode = "login" | "register" | "forgot" | "reset" | "offline" | "saved-code";
 
 export default function LoginForm() {
   const [mode, setMode] = useState<Mode>("login");
   const [visible, setVisible] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -96,7 +96,7 @@ export default function LoginForm() {
         }
         await post("/api/auth/recovery", {
           action: "offline-reset",
-          username: form.get("username"),
+          identifier: form.get("identifier"),
           recoveryCode: form.get("recoveryCode"),
           password,
         });
@@ -107,12 +107,13 @@ export default function LoginForm() {
       }
 
       if (mode === "register") {
+        if (form.get("password") !== form.get("confirmPassword")) throw new Error("The passwords do not match.");
         const result = await post("/api/auth", {
           action: "register",
-          username: form.get("username"),
           fullName: form.get("fullName"),
           email: form.get("email"),
           password: form.get("password"),
+          confirmPassword: form.get("confirmPassword"),
         });
 
         setRecoveryCode(result.recoveryCode);
@@ -120,9 +121,10 @@ export default function LoginForm() {
         return;
       }
 
+      const login = String(form.get("login") || "").trim();
       await post("/api/auth", {
         action: "login",
-        username: form.get("username"),
+        identifier: login,
         password: form.get("password"),
       });
       window.location.href = "/";
@@ -153,28 +155,35 @@ export default function LoginForm() {
     mode === "saved-code" ? "Save your recovery code" : "Log in";
 
   const description =
-    mode === "register" ? "Set up your farm account." :
+    mode === "register" ? "Create your account and start monitoring your crops." :
     mode === "forgot" ? "Enter the email address linked to your account." :
     mode === "reset" ? "Choose a new password." :
     mode === "offline" ? "Use the recovery code saved when your account was created or from Account Settings." :
     mode === "saved-code" ? "This code is shown only once. Save it somewhere safe before continuing." :
-    "Welcome back. Enter your farm name and password.";
+    "Enter your email or farmer’s name to log in.";
 
   return (
     <main className="auth-page">
       <section className="auth-visual">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/pexels-tomfisk-5269068.jpg" alt="Upland vegetable farm"/>
-        <Brand/>
-        <div>
-          <h1>Introducing Look UpDrone</h1>
-          <p>A drone-based system designed to help farmers in upland farming areas monitor crop health from above, detect possible diseases, and predict potential plant health problems.</p>
-          <p>Watch your bitter gourd, chili, and tomato plants through your drone camera.</p>
+        <img src="/images/pexels-tomfisk-5269068.jpg" alt="" />
+        <div className="auth-wordmark">LookUp Drone</div>
+        <div className="auth-visual-content">
+          <span className="auth-eyebrow"><span/> A CLEARER VIEW OF YOUR FARM</span>
+          <h1>Healthy crops start with a closer look.</h1>
+          <p>Monitor your crops, find areas that need attention, and keep your farm records in one place.</p>
+          <div className="auth-features">
+            <span><ScanLine size={17}/> Crop monitoring</span>
+            <span><MapPin size={17}/> GPS locations</span>
+            <span><Leaf size={17}/> Farm insights</span>
+          </div>
         </div>
+        <div className="auth-visual-footer">Made for the people who grow our food.</div>
       </section>
 
       <section className="auth-side">
         <div className="auth-box">
+          <div className="auth-kicker"><span className="auth-kicker-icon"><Leaf size={15}/></span> YOUR FARM, IN VIEW</div>
           <h2>{title}</h2>
           <p>{description}</p>
 
@@ -191,7 +200,7 @@ export default function LoginForm() {
                 </button>
               </div>
               <div className="notice">Keep this code private. It can reset your password without internet access. It becomes invalid after one successful use.</div>
-              <button className="button button-primary" onClick={() => { window.location.href = "/"; }}>
+              <button className="button button-primary" onClick={() => { window.location.href = "/setup"; }}>
                 I saved my recovery code — continue
               </button>
             </div>
@@ -199,19 +208,21 @@ export default function LoginForm() {
             <form onSubmit={submit} key={mode}>
               {(mode === "login" || mode === "register") && (
                 <>
-                  <label className="field">Farm name (username)
-                    <input name="username" autoComplete="username" required minLength={3} maxLength={40} placeholder="Green Valley Farm"/>
-                  </label>
-
                   {mode === "register" && (
                     <>
-                      <label className="field">Full name
-                        <input name="fullName" autoComplete="name" required minLength={2} maxLength={80} placeholder="Your full name"/>
-                      </label>
-                      <label className="field">Email address
-                        <input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com"/>
+                      <label className="field">Farmer’s name
+                        <input name="fullName" autoComplete="name" required minLength={2} maxLength={80} placeholder="Enter your name"/>
                       </label>
                     </>
+                  )}
+                  {mode === "login" ? (
+                    <label className="field">Email or farmer’s name
+                      <input name="login" autoComplete="username" required maxLength={254} placeholder="Email or farmer’s name"/>
+                    </label>
+                  ) : (
+                    <label className="field">Email address
+                      <input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com"/>
+                    </label>
                   )}
 
                   <div className="field">
@@ -220,8 +231,10 @@ export default function LoginForm() {
                       <input id="password" name="password" type={visible ? "text" : "password"} autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={mode === "register" ? 8 : 1} maxLength={128} placeholder={mode === "register" ? "8 or more characters" : "Your password"}/>
                       <button type="button" className="icon-button" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
                     </span>
-                    {mode === "login" && <a className="hint" href="/login?mode=forgot">Forgot password?</a>}
+                    {mode === "login" && <a className="auth-forgot" href="/login?mode=forgot">Forgot password?</a>}
+                    {mode === "register" && <span className="hint">Use at least 8 characters.</span>}
                   </div>
+                  {mode === "register" && <div className="field"><label htmlFor="confirm-password">Confirm password</label><span className="input-wrap"><input id="confirm-password" name="confirmPassword" type={confirmVisible ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} placeholder="Enter your password again"/><button type="button" className="icon-button" onClick={() => setConfirmVisible(!confirmVisible)} aria-label={confirmVisible ? "Hide confirm password" : "Show confirm password"}>{confirmVisible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span></div>}
                 </>
               )}
 
@@ -240,7 +253,7 @@ export default function LoginForm() {
 
               {mode === "offline" && (
                 <>
-                  <label className="field">Farm name (username)<input name="username" required minLength={3} maxLength={40} autoComplete="username"/></label>
+                  <label className="field">Email or existing username<input name="identifier" required maxLength={254} autoComplete="username"/></label>
                   <label className="field">One-time recovery code<input name="recoveryCode" required autoComplete="off" spellCheck={false}/></label>
                   <label className="field">New password<input name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password"/></label>
                   <label className="field">Confirm new password<input name="confirmPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password"/></label>
@@ -250,18 +263,18 @@ export default function LoginForm() {
               {error && <div className="auth-error" role="alert">{error}</div>}
               {success && <div className="notice" role="status">{success}</div>}
 
-              <button className="button button-primary" disabled={busy}>
+              <button className={`button button-primary${mode === "register" ? " auth-create-button" : ""}`} disabled={busy}>
                 {busy ? <LoaderCircle size={18} className="spin"/> :
                   mode === "register" ? "Create account" :
                   mode === "forgot" ? "Send reset link" :
-                  mode === "reset" || mode === "offline" ? "Update password" : "Log in"}
+                  mode === "reset" || mode === "offline" ? "Update password" : "Log in"} {!busy && <ArrowRight size={17}/>}
               </button>
             </form>
           )}
 
           {mode === "login" && (
             <>
-              <p className="auth-switch">New here? <button type="button" onClick={() => changeMode("register")}>Create account</button></p>
+              <p className="auth-switch">New here? <button className="auth-create-link" type="button" onClick={() => changeMode("register")}>Create account</button></p>
               <div className="divider">or</div>
               <button className="button" disabled={busy} onClick={() => void tryDemo()}>Try the demo farm</button>
             </>

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/data/db";
 import { captures, scans } from "@/data/db/schema";
+import { getFarm } from "@/data/farms";
 import { apiError, requireUser } from "@/lib/auth";
 import { cleanDetections } from "@/lib/model";
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export async function POST(request: Request) {
     const user = await requireUser();
     if (Number(request.headers.get("content-length") || 0) > 6000000) return Response.json({ error: "Keep recordings under 4 MB." }, { status: 413 });
     const body = await request.json();
+    const farm = await getFarm(user.id, body.farmId);
     if (!["capture", "recording"].includes(body.type) || typeof body.dataUrl !== "string" || body.dataUrl.length > 5500000 || !/^data:(image\/(jpeg|png)|video\/webm);base64,[A-Za-z0-9+/=\r\n]+$/.test(body.dataUrl)) return Response.json({ error: "Use a JPEG/PNG image or WebM video under 4 MB." }, { status: 400 });
     if (body.type === "capture" && !body.dataUrl.startsWith("data:image/")) return Response.json({ error: "Invalid image." }, { status: 400 });
     if (body.type === "recording" && !body.dataUrl.startsWith("data:video/")) return Response.json({ error: "Invalid recording." }, { status: 400 });
@@ -24,11 +26,11 @@ export async function POST(request: Request) {
       let created = false;
       if (clientId) {
         const [existing] = await tx.select({ id: captures.id }).from(captures)
-          .where(and(eq(captures.userId, user.id), eq(captures.clientId, clientId))).limit(1);
+          .where(and(eq(captures.userId, user.id), eq(captures.farmId, farm.id), eq(captures.clientId, clientId))).limit(1);
         captureId = existing?.id;
       }
       if (!captureId) {
-        const [capture] = await tx.insert(captures).values({ userId: user.id, type: body.type, dataUrl: body.dataUrl, clientId: clientId || null, isDemo: user.isDemo }).returning({ id: captures.id });
+        const [capture] = await tx.insert(captures).values({ userId: user.id, farmId: farm.id, type: body.type, dataUrl: body.dataUrl, clientId: clientId || null, isDemo: user.isDemo }).returning({ id: captures.id });
         captureId = capture.id;
         created = true;
       }
@@ -41,6 +43,7 @@ export async function POST(request: Request) {
           .returning({ id: captures.id });
         if (claimed.length) await tx.insert(scans).values(detections.map(d => ({
           userId: user.id,
+          farmId: farm.id,
           captureId,
           crop: d.crop,
           status: d.status,

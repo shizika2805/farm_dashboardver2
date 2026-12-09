@@ -1,0 +1,2 @@
+export DATABASE_URL="postgresql://postgres:preview-only-password@127.0.0.1:55433/lookupdrone_preview"
+export ARENA_PREVIEW_DEMO_ID="4bf232b3-5214-4411-a8e8-9aabfc51f667"

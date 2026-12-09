@@ -25,7 +25,7 @@ export function LiveScreen({ data, changeCrop, refresh, toast }: Props) {
           <div><small>Drone battery{data.user.isDemo ? " (sample)" : ""}</small><strong>{battery === null ? "No data yet" : `${Math.round(battery)}%`}</strong></div>
           {battery !== null && <div className="progress" role="img" aria-label={`Battery ${Math.round(battery)} percent`}><span style={{ width: `${battery}%`, background: battery < 25 ? "#d9534a" : "#3c9a62" }}/></div>}
         </section>
-        <FarmMap data={data} scans={filteredScans(data.scans, "all", 30)}/>
+        <div id="field-map"><FarmMap data={data} scans={filteredScans(data.scans, "all", 30)}/></div>
       </div>
     </div>
   );

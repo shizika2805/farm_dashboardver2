@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
     "192.168.254.116",
     "10.42.0.1",
     "localhost",
+    "*.e2b.app",
+    "*.arena.site",
   ],
 };
 

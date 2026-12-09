@@ -1,62 +1,98 @@
 "use client";
 
-import { ScanLine, ShieldCheck } from "lucide-react";
-import { filteredScans, riskLevel, summarize } from "@/lib/analytics";
-import { CROPS, type CropFilter, type FarmData, type Scan } from "@/lib/types";
-import { CropIcon, RiskBadge } from "@/components/ui";
-import { ChartLegend, HealthChart } from "@/components/charts";
-import { Findings } from "@/components/findings";
+import { summarize } from "@/lib/analytics";
+import { CROPS, STATUS_COLORS, STATUS_LABELS, type FarmData, type HealthStatus } from "@/lib/types";
+
+const HEALTH_STATUSES: HealthStatus[] = ["healthy", "wilting", "pest", "disease"];
 
 interface Props {
   data: FarmData;
-  findings: Scan[];
-  days: number;
-  setDays: (days: number) => void;
-  focus: CropFilter;
-  setFocus: (crop: CropFilter) => void;
 }
 
-export function HealthScreen({ data, findings, days, setDays, focus, setFocus }: Props) {
+export function HealthScreen({ data }: Props) {
   return (
-    <>
-      <div className="toolbar">
-        <p>Tap a crop to show only that crop in the chart.</p>
-        <select className="plain-select" aria-label="Time range" value={days} onChange={event => setDays(Number(event.target.value))}>
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-          <option value={90}>Last 90 days</option>
-        </select>
-      </div>
-      <div className="grid-3">
-        {CROPS.map(c => {
-          const summary = summarize(filteredScans(data.scans, c.id, days));
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <div
+        className="crop-health-donuts"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+          gap: 18,
+        }}
+      >
+        {CROPS.map(crop => {
+          const cropScans = data.scans.filter(scan => scan.crop === crop.id);
+          const { counts, total } = summarize(cropScans);
+
+          let offset = 0;
+          const segments = HEALTH_STATUSES.filter(status => counts[status] > 0).map(status => {
+            const start = offset;
+            offset += (counts[status] / (total || 1)) * 360;
+            const end = Math.max(start, offset - 2);
+            return `${STATUS_COLORS[status]} ${start}deg ${end}deg, var(--surface) ${end}deg ${offset}deg`;
+          });
+
+          const ariaBreakdown = HEALTH_STATUSES.map(
+            status => `${STATUS_LABELS[status]} ${total ? Math.round((counts[status] / total) * 100) : 0}%`
+          ).join(", ");
+
           return (
-            <button key={c.id} className={`panel crop-card ${focus === c.id ? "selected" : ""}`} onClick={() => setFocus(focus === c.id ? "all" : c.id)} aria-pressed={focus === c.id}>
-              <span className="crop-card-top"><CropIcon crop={c.id} size={36}/><span><span className="crop-title">{c.name}</span><span className="crop-local">{c.local}</span></span></span>
-              <span className="crop-score">{summary.total ? `${summary.health}%` : "—"}<small>healthy</small></span>
-              <span className="progress"><span style={{ width: `${summary.health}%`, background: c.color }}/></span>
-              <span className="crop-card-foot"><span>{summary.total.toLocaleString()} scans</span>{summary.total ? <RiskBadge risk={riskLevel(100 - summary.health)}/> : <span className="badge badge-neutral">No scans yet</span>}</span>
-            </button>
+            <section
+              className="panel"
+              key={crop.id}
+              aria-label={`${crop.local} (${crop.name}) crop health`}
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: "20px 36px",
+                padding: "24px 28px",
+              }}
+            >
+              <div
+                className="donut-chart"
+                style={{
+                  width: 190,
+                  height: 190,
+                  background: total ? `conic-gradient(${segments.join(",")})` : "var(--line)",
+                }}
+                role="img"
+                aria-label={`${crop.local} (${crop.name}): ${ariaBreakdown}`}
+              >
+                <div
+                  className="donut-center"
+                  style={{ inset: 24, padding: 12, textAlign: "center" }}
+                >
+                  <strong style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}>
+                    {crop.local}
+                  </strong>
+                  <small style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
+                    {crop.name}
+                  </small>
+                </div>
+              </div>
+
+              <div className="donut-legend" style={{ flex: 1, minWidth: 200, maxWidth: 320 }}>
+                {HEALTH_STATUSES.map(status => {
+                  const pct = total ? Math.round((counts[status] / total) * 100) : 0;
+                  return (
+                    <div className="legend-row" key={status}>
+                      <span className="legend-dot" style={{ background: STATUS_COLORS[status] }} />
+                      <span>{STATUS_LABELS[status]}</span>
+                      <strong>
+                        {pct}
+                        <small>%</small>
+                      </strong>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>
-      <section className="panel">
-        <div className="panel-heading"><div><h2>Health over time</h2><p>Share of healthy scans each day. Higher is better.</p></div><ChartLegend/></div>
-        <div className="panel-body"><HealthChart scans={data.scans} days={days} crop={focus} large/></div>
-      </section>
-      <section className="panel">
-        <div className="panel-heading"><div><h2>Risk levels</h2><p>Based on the share of scans that are not healthy (wilting, disease, or pest).</p></div></div>
-        <div className="threshold-grid">
-          <div className="threshold low"><span>Low risk</span><strong>0–10%</strong><p>Normal. Keep up your regular checks.</p></div>
-          <div className="threshold moderate"><span>Moderate risk</span><strong>Above 10–25%</strong><p>Look at the flagged plants and watch for changes.</p></div>
-          <div className="threshold high"><span>High risk</span><strong>Above 25%</strong><p>Check the field soon and ask a crop specialist.</p></div>
-        </div>
-        <p className="methodology-note"><ShieldCheck size={16}/><span>These levels are a simple rule for this study, not official farming thresholds. Unknown results are not counted.</span></p>
-      </section>
-      <section className="panel">
-        <div className="panel-heading"><div className="heading-with-icon"><ScanLine size={20}/><h2>AI disease detection</h2></div><span className="badge badge-neutral">Last 7 days</span></div>
-        <Findings items={findings} demo={data.user.isDemo}/>
-      </section>
-    </>
+    </div>
   );
 }
