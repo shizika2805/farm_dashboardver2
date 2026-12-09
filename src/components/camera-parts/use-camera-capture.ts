@@ -43,7 +43,7 @@ export function useCameraCapture({ data, shown, shownRef, getSource, alive, reco
       : [];
     let queueOnFailure = true;
     try {
-      const response = await fetch("/api/captures", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl, type, clientId, detections: linkedDetections }) });
+      const response = await fetch("/api/captures", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl, type, clientId, farmId: data.user.farmId, detections: linkedDetections }) });
       const result = await response.json();
       if (response.status < 500) queueOnFailure = false;
       if (!response.ok) throw new Error(result.error);
@@ -52,7 +52,7 @@ export function useCameraCapture({ data, shown, shownRef, getSource, alive, reco
     } catch (error) {
       if (queueOnFailure && dataUrl.length <= 5_500_000) {
         try {
-          await queueLocalUpload({ id: clientId, userId: data.user.id, type, dataUrl, createdAt: Date.now(), detections: linkedDetections });
+          await queueLocalUpload({ id: clientId, userId: data.user.id, farmId: data.user.farmId, type, dataUrl, createdAt: Date.now(), detections: linkedDetections });
           toast("Saved on this device. It will sync when the connection returns.");
           return;
         } catch (storageError) {

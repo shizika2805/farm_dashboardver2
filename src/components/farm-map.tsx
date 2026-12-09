@@ -10,6 +10,7 @@ import type { FarmData, Scan } from "@/lib/types";
 import { useFullscreen } from "./map/use-fullscreen";
 import { useLeafletMap } from "./map/use-leaflet-map";
 import { useMapMarkers } from "./map/use-map-markers";
+import { useFarmBoundary } from "./map/use-farm-boundary";
 
 export function FarmMap({
   data,
@@ -26,11 +27,11 @@ export function FarmMap({
 
   const latitude = hasDroneGps
     ? data.telemetry!.latitude!
-    : 14.7408;
+    : data.user.farmBoundary?.[0]?.[0] ?? 14.7408;
 
   const longitude = hasDroneGps
     ? data.telemetry!.longitude!
-    : 121.1460;
+    : data.user.farmBoundary?.[0]?.[1] ?? 121.1460;
 
   const {
     container,
@@ -44,6 +45,8 @@ export function FarmMap({
 
   const { mapCardRef, isFullscreen, toggleFullscreen } =
     useFullscreen(mapRef);
+
+  useFarmBoundary(ready, mapRef, data.user.farmBoundary);
 
   useMapMarkers({
     ready,

@@ -1,6 +1,6 @@
 import type { LayerGroup } from "leaflet";
 import type { Scan } from "@/lib/types";
-import { cropName } from "@/lib/types";
+import { STATUS_COLORS, cropName } from "@/lib/types";
 import type { LeafletModule } from "./load-leaflet";
 
 // Draws the farmer's scan route and the disease/pest markers.
@@ -48,7 +48,7 @@ export function drawScanMarkers(
 
       const marker = L.circleMarker([s.latitude!, s.longitude!], {
         radius: 7 + Math.min(5, rows.length),
-        fillColor: s.status === "disease" ? "#db7966" : "#a58dbe",
+        fillColor: s.status === "disease" ? STATUS_COLORS.disease : STATUS_COLORS.pest,
         color: "white",
         weight: 3,
         fillOpacity: 0.95,

@@ -116,7 +116,7 @@ export function SettingsView({ data, refresh, toast, dark, setDark, onLogout }: 
           {demo && <div className="notice"><span>You are using a demo farm. Create an account to keep your own data and set a password.</span><a href="/login?mode=register">Create account</a></div>}
           <ComponentStatusPanel/>
           <section className="panel">
-            <div className="panel-heading"><div><h2>Your profile</h2>{!demo && <p>You log in with: <strong>{data.user.username}</strong></p>}</div></div>
+            <div className="panel-heading"><div><h2>Your profile</h2>{!demo && <p>Your login email: <strong>{data.user.email || "Not set"}</strong></p>}</div></div>
             <form className="form" onSubmit={saveProfile}>
               <div className="form-row">
                 <label className="field">Full name<input name="fullName" required minLength={2} maxLength={80} defaultValue={data.user.fullName}/></label>

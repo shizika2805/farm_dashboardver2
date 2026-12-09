@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import type { Detection, FarmData } from "@/lib/types";
 import { queueLocalUpload } from "@/data/pending-uploads";
 import { errorName, explain } from "./camera-helpers";
@@ -9,8 +9,10 @@ import type { FrameSource, Mode, Toast } from "./camera-types";
 interface Options {
   ready: boolean;
   mode: Mode;
+  autoCapture: boolean;
   modelConnected: FarmData["modelConnected"];
   userId: FarmData["user"]["id"];
+  farmId: string;
   getSource: () => FrameSource | null;
   onRefresh: () => void;
   toast: Toast;
@@ -26,8 +28,10 @@ interface Options {
 export function useDetectionLoop({
   ready,
   mode,
+  autoCapture,
   modelConnected,
   userId,
+  farmId,
   getSource,
   onRefresh,
   toast,
@@ -38,11 +42,13 @@ export function useDetectionLoop({
   setBoxes,
   setModelNote,
 }: Options) {
-  // Check frames continuously for display; save only when the farmer requests an observation.
+  const nextAutoCapture = useRef(0);
+  // The model sees each saved frame itself, so its result and image stay linked.
   useEffect(() => {
     if (!ready || mode === "off" || !modelConnected) { setBoxes([]); return; }
     let stopped = false;
     let pending = false;
+    if (autoCapture && !nextAutoCapture.current) nextAutoCapture.current = Date.now() + 30000;
     const voteHistory: string[][] = [];
     let stableShown = 0;
     const canvas = document.createElement("canvas");
@@ -58,14 +64,21 @@ export function useDetectionLoop({
         canvas.width = 640;
         canvas.height = Math.max(1, Math.round(640 * source.h / source.w));
         canvas.getContext("2d")?.drawImage(source.el, 0, 0, canvas.width, canvas.height);
+        if (autoCapture && stableShown > 0 && !saveRequestedRef.current && Date.now() >= nextAutoCapture.current) {
+          saveRequestedRef.current = true;
+          saveClientIdRef.current = crypto.randomUUID();
+          nextAutoCapture.current = Date.now() + 30000;
+          setSavePending(true);
+          setSaveMessage("Saving a timed observation…");
+        }
         recordRequested = saveRequestedRef.current && stableShown > 0;
         recordClientId = recordRequested ? saveClientIdRef.current : null;
         frameDataUrl = canvas.toDataURL("image/jpeg", 0.85);
-        const response = await fetch("/api/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: frameDataUrl, record: recordRequested, clientId: recordClientId || undefined }) });
+        const response = await fetch("/api/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: frameDataUrl, farmId, record: recordRequested, clientId: recordClientId || undefined }) });
         const result = await response.json();
         if (stopped) return;
         if (!response.ok && response.status >= 500 && recordRequested && recordClientId && !result.savedCaptureId) {
-          await queueLocalUpload({ id: recordClientId, userId, type: "observation", dataUrl: frameDataUrl, createdAt: Date.now() });
+          await queueLocalUpload({ id: recordClientId, userId, farmId, type: "observation", dataUrl: frameDataUrl, createdAt: Date.now() });
           if (saveClientIdRef.current === recordClientId) {
             saveRequestedRef.current = false;
             saveClientIdRef.current = null;
@@ -74,9 +87,16 @@ export function useDetectionLoop({
             toast("Observation photo saved on this device for sync.");
           }
         }
+        if (!response.ok && response.status < 500 && response.status !== 429 && recordRequested && recordClientId === saveClientIdRef.current) {
+          saveRequestedRef.current = false;
+          saveClientIdRef.current = null;
+          setSavePending(false);
+          setSaveMessage(result.error || "Could not save the observation.");
+          toast(result.error || "Could not save the observation.", true);
+        }
         if (result.savedCaptureId && recordClientId === saveClientIdRef.current) {
           if (result.error && response.status >= 500 && recordClientId) {
-            await queueLocalUpload({ id: recordClientId, userId, type: "observation", dataUrl: frameDataUrl, createdAt: Date.now() });
+            await queueLocalUpload({ id: recordClientId, userId, farmId, type: "observation", dataUrl: frameDataUrl, createdAt: Date.now() });
           }
           saveRequestedRef.current = false;
           saveClientIdRef.current = null;
@@ -98,7 +118,7 @@ export function useDetectionLoop({
         if (stopped) return;
         if (recordRequested && frameDataUrl && recordClientId) {
           try {
-            await queueLocalUpload({ id: recordClientId, userId, type: "observation", dataUrl: frameDataUrl, createdAt: Date.now() });
+            await queueLocalUpload({ id: recordClientId, userId, farmId, type: "observation", dataUrl: frameDataUrl, createdAt: Date.now() });
             if (saveClientIdRef.current === recordClientId) {
               saveRequestedRef.current = false;
               saveClientIdRef.current = null;
@@ -118,5 +138,5 @@ export function useDetectionLoop({
     void tick();
     const timer = setInterval(tick, 700);
     return () => { stopped = true; clearInterval(timer); };
-  }, [ready, mode, modelConnected, userId, getSource, onRefresh, toast, saveRequestedRef, saveClientIdRef, setSavePending, setSaveMessage, setBoxes, setModelNote]);
+  }, [ready, mode, autoCapture, modelConnected, userId, farmId, getSource, onRefresh, toast, saveRequestedRef, saveClientIdRef, setSavePending, setSaveMessage, setBoxes, setModelNote]);
 }

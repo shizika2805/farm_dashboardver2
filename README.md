@@ -72,3 +72,21 @@ The ML tests cover uncertainty handling and forecast evaluation. The smoke check
 ## Credits
 
 Login photo by Efrem Efre via Pexels. Map tiles © OpenStreetMap contributors. Inter typeface, hosted locally.
+
+### Farm setup upgrade
+
+New accounts complete the introduction and set up a first farm before opening the dashboard. Existing accounts keep access; no existing farm records are removed. Before running this version against an existing database, back it up and apply the additive `scripts/migrations/2026-setup.sql` followed by `scripts/migrations/2026-multiple-farms.sql` to the intended PostgreSQL database, then restart the app. Check the target carefully; do not run database changes against an unconfirmed database. Each account can add farms and switch between them from the dashboard. Existing scans, photos and predictions remain with the original farm. New observations, including drone uploads, go to the currently selected farm; this selection is shared by the account.
+
+Drawing a boundary needs map tiles from either the internet or the local offline tile server at port 8081 with coverage of the farm. The initial map view is the existing Rodriguez coverage, not the farmer's detected location. Move the map to the farm before adding boundary points. "My location" depends on browser location permissions and generally needs HTTPS on a phone. The map, camera, GPS and saved setup must be tested on the actual Raspberry Pi hotspot before relying on offline operation.
+
+### Preparing the Pi update
+
+These steps change the database. Run them only on the Pi after confirming `DATABASE_URL` points to the intended database; never paste that URL or its password into chat. Check `node --version`: this version of Next.js requires Node.js 20.9 or later. Install the PostgreSQL client tools (`pg_dump`, `pg_restore` and `psql`) on the Pi if they are missing. Install the app dependencies on the Pi while internet is available, or use a complete Pi-compatible offline package cache. These tools and dependencies do not require internet at runtime once installed.
+
+1. Back up the database with `scripts/backup-postgres.sh`. Keep a second copy on another device, and check the printed dump path with `pg_restore --list <dump-file>`. Do not proceed if backup or verification fails.
+2. With the same confirmed `DATABASE_URL` in the environment, apply both additive migrations, in order: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/migrations/2026-setup.sql`, then `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/migrations/2026-multiple-farms.sql`. The second migration assigns existing records to the original farm.
+3. Deploy the updated code, build it with `npm run build`, and restart the application. Test login, registration, recovery and farm setup on the Pi. The model, camera, GPS and map tile server must also be available locally for offline use.
+
+The account integration test creates test accounts and farm records. Run `npm run test:auth-integration` only against an application connected to a **disposable test database**, with `TEST_BASE_URL` set to that test application and `ALLOW_TEST_ACCOUNT_WRITES=disposable`. Never run it on the real farm database.
+
+The multiple-farm integration test creates and removes accounts and records. Run `node tests/multiple-farms.integration.cjs` only against a disposable database and application, with `DATABASE_URL`, `TEST_BASE_URL`, and `ALLOW_TEST_ACCOUNT_WRITES=disposable` set. Never use the real farm database for this test.

@@ -20,6 +20,7 @@ interface Props {
   onRefresh: () => void;
   toast: (message: string, error?: boolean) => void;
   compact?: boolean;
+  autoCapture?: boolean;
 }
 
 /**
@@ -27,7 +28,7 @@ interface Props {
  * A Raspberry Pi stream is offered only after an address has been saved in Settings.
  * There is no sample image, and boxes are drawn only from real model results.
  */
-export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast, compact = false }: Props) {
+export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast, compact = false, autoCapture = false }: Props) {
   const shownRef = useRef<Detection[]>([]);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const [boxes, setBoxes] = useState<Detection[]>([]);
@@ -47,6 +48,7 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
   } = useCameraSource({
     streamUrl: data.settings.streamUrl,
     compact,
+    autoStart: autoCapture,
     toast,
     recorderRef,
     resetSave,
@@ -57,8 +59,10 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
   useDetectionLoop({
     ready,
     mode,
+    autoCapture,
     modelConnected: data.modelConnected,
     userId: data.user.id,
+    farmId: data.user.farmId,
     getSource,
     onRefresh,
     toast,
@@ -78,7 +82,7 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
   shownRef.current = shown;
   const known = shown.filter(d => d.status !== "unknown");
   const note = !live || modelNote ? ""
-    : data.modelConnected ? "Detection is on. Press Save observation when the view shows the plant you checked."
+    : data.modelConnected ? (autoCapture ? "Detection is on. A detected frame is saved at most every 30 seconds while this view is open." : "Detection is on. Press Save observation when the view shows the plant you checked.")
     : piFresh ? "Showing detections sent by your Raspberry Pi."
     : "Detection is off because no model is connected yet. The camera works now, and boxes will appear here once your model is connected.";
 
