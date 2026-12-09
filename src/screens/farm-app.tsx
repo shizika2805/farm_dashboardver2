@@ -28,6 +28,7 @@ export default function FarmApp() {
   const [online, setOnline] = useState(true);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [finding, setFinding] = useState<Scan | null>(null);
+  const [focusedScanId, setFocusedScanId] = useState<string | null>(null);
   const [trackField, setTrackField] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [startDate, setStartDate] = useState(() => dateKey(new Date(Date.now() + DAY)));
@@ -160,7 +161,7 @@ export default function FarmApp() {
 
             {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")}/>}
 
-            {page === "tracker" && <FieldTrackerScreen data={data} onSelectFarm={async farmId => { await fetch("/api/farms", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ farmId }) }); void refresh(); }}/>}
+            {page === "tracker" && <FieldTrackerScreen data={data} focusedScanId={focusedScanId} onClearFocus={() => setFocusedScanId(null)} onSelectFarm={async farmId => { await fetch("/api/farms", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ farmId }) }); void refresh(); }}/>}
 
             {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast}/>}
 
@@ -200,6 +201,24 @@ export default function FarmApp() {
         <Modal title={`${cropName(finding.crop)} · ${finding.disease || STATUS_LABELS[finding.status]}`} onClose={() => setFinding(null)}>
           {finding.captureId && <img className="finding-evidence" src={`/api/captures?id=${finding.captureId}`} alt={`Image for ${cropName(finding.crop)} scan`} />}
           <p className="modal-text">{STATUS_LABELS[finding.status]} · {Math.round(finding.confidence)}% confidence · {new Date(finding.capturedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+          {finding.latitude !== null && finding.longitude !== null ? (
+            <button
+              type="button"
+              className="button button-compact button-primary"
+              style={{ marginTop: 10 }}
+              onClick={() => {
+                setFocusedScanId(finding.id);
+                setFinding(null);
+                navigate("tracker");
+              }}
+            >
+              View on Field Tracker
+            </button>
+          ) : (
+            <p className="modal-text" style={{ marginTop: 8, color: "var(--muted)" }}>
+              No GPS coordinates recorded for this observation.
+            </p>
+          )}
           <dl className="detail-list">
             <div><dt>Possible cause</dt><dd>{adviceFor(finding).cause}</dd></div>
             <div><dt>What to do</dt><dd>{adviceFor(finding).recommendation}</dd></div>

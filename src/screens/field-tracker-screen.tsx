@@ -24,9 +24,11 @@ interface FarmOption {
 interface Props {
   data: FarmData;
   onSelectFarm?: (farmId: string) => void;
+  focusedScanId?: string | null;
+  onClearFocus?: () => void;
 }
 
-export function FieldTrackerScreen({ data, onSelectFarm }: Props) {
+export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearFocus }: Props) {
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
   const [cropFilter, setCropFilter] = useState<CropFilter>("all");
   const [conditionFilter, setConditionFilter] = useState<HealthStatus | "all">("all");
@@ -74,6 +76,16 @@ export function FieldTrackerScreen({ data, onSelectFarm }: Props) {
   );
 
   useEffect(() => {
+    if (!focusedScanId) return;
+    const match = data.scans.find(s => s.id === focusedScanId);
+    if (match) {
+      setSelectedScan(match);
+      setViewMode("map");
+    }
+    onClearFocus?.();
+  }, [focusedScanId, data.scans, onClearFocus]);
+
+  useEffect(() => {
     if (viewMode !== "map" || !mapContainerRef.current) return;
     let alive = true;
 
@@ -112,13 +124,14 @@ export function FieldTrackerScreen({ data, onSelectFarm }: Props) {
         bounds.push([lat, lng]);
 
         const color = STATUS_COLORS[scan.status];
+        const isFocused = selectedScan?.id === scan.id;
         const isAttention = scan.status === "wilting" || scan.status === "disease" || scan.status === "pest";
 
         const marker = L.circleMarker([lat, lng], {
-          radius: isAttention ? 8 : 6,
+          radius: isFocused ? 11 : isAttention ? 8 : 6,
           fillColor: color,
-          color: "#ffffff",
-          weight: isAttention ? 3 : 2,
+          color: isFocused ? "#111827" : "#ffffff",
+          weight: isFocused ? 4 : isAttention ? 3 : 2,
           fillOpacity: 0.95,
         });
 
@@ -127,7 +140,9 @@ export function FieldTrackerScreen({ data, onSelectFarm }: Props) {
         marker.addTo(layer);
       });
 
-      if (bounds.length > 0) {
+      if (selectedScan && selectedScan.latitude !== null && selectedScan.longitude !== null) {
+        map.setView([selectedScan.latitude, selectedScan.longitude], 18);
+      } else if (bounds.length > 0) {
         map.fitBounds(bounds, { padding: [36, 36], maxZoom: 18 });
       }
     }
@@ -142,7 +157,7 @@ export function FieldTrackerScreen({ data, onSelectFarm }: Props) {
         markerLayerRef.current = null;
       }
     };
-  }, [viewMode, gpsScans]);
+  }, [viewMode, gpsScans, selectedScan]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
