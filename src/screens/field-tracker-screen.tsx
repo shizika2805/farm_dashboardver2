@@ -342,6 +342,21 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
                             minute: "2-digit",
                           })}
                         </td>
+                        <td onClick={e => e.stopPropagation()}>
+                          {scan.latitude !== null && scan.longitude !== null && (
+                            <button
+                              type="button"
+                              className="button button-compact"
+                              onClick={() => {
+                                setSelectedScan(scan);
+                                setViewMode("map");
+                              }}
+                            >
+                              <MapPin size={13} />
+                              View on Map
+                            </button>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
