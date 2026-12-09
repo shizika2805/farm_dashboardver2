@@ -79,16 +79,6 @@ export default function FarmApp() {
     window.history.pushState({}, "", next === "dashboard" ? "/" : `/?view=${next}`);
     window.scrollTo({ top: 0 });
   }
-  async function changeCrop(next: CropFilter) {
-    if (!data) return;
-    const previous = data.settings.selectedCrop;
-    const apply = (value: CropFilter) => setData(current => (current ? { ...current, settings: { ...current.settings, selectedCrop: value } } : current));
-    apply(next);
-    try {
-      const response = await fetch("/api/farm", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selectedCrop: next }) });
-      if (!response.ok) throw new Error((await response.json()).error);
-    } catch (e) { apply(previous); toast(e instanceof Error && e.message ? e.message : "Could not change the crop.", true); }
-  }
   async function beginMonitoring(farmId: string, crop: Exclude<CropFilter, "all">) {
     try {
       for (const [url, body] of [["/api/farms", { farmId }], ["/api/farm", { selectedCrop: crop }]] as const) {
@@ -178,7 +168,7 @@ export default function FarmApp() {
 
             {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")} onBegin={beginMonitoring}/>}
 
-            {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast}/>}
+            {page === "live" && <LiveScreen data={data} refresh={refresh} toast={toast}/>}
 
             {page === "health" && <HealthScreen data={data}/>}
 

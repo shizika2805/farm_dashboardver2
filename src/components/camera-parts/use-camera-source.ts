@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Detection, FarmData } from "@/lib/types";
 import { errorName, recall, remember } from "./camera-helpers";
 import type { FrameSource, Mode, Toast } from "./camera-types";
@@ -12,14 +12,13 @@ interface Options {
   compact: boolean;
   autoStart?: boolean;
   toast: Toast;
-  recorderRef: RefObject<MediaRecorder | null>;
   resetSave: () => void;
   setBoxes: (boxes: Detection[]) => void;
   setModelNote: (note: string) => void;
 }
 
 // Starts and stops the camera: this device's camera or the Raspberry Pi stream.
-export function useCameraSource({ streamUrl, compact, autoStart = false, toast, recorderRef, resetSave, setBoxes, setModelNote }: Options) {
+export function useCameraSource({ streamUrl, compact, autoStart = false, toast, resetSave, setBoxes, setModelNote }: Options) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -49,7 +48,6 @@ export function useCameraSource({ streamUrl, compact, autoStart = false, toast, 
   }, []);
 
   const turnOff = useCallback((reason = "") => {
-    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
     stopStream();
     setReady(false);
     setBoxes([]);
@@ -57,7 +55,7 @@ export function useCameraSource({ streamUrl, compact, autoStart = false, toast, 
     resetSave();
     setProblem(reason);
     setMode("off");
-  }, [recorderRef, resetSave, setBoxes, setModelNote, setMode, stopStream]);
+  }, [resetSave, setBoxes, setModelNote, setMode, stopStream]);
 
   const startDevice = useCallback(async (deviceId?: string) => {
     resetSave();

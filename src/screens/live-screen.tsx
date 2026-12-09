@@ -2,23 +2,22 @@
 
 import { BatteryMedium } from "lucide-react";
 import { filteredScans } from "@/lib/analytics";
-import type { CropFilter, FarmData } from "@/lib/types";
+import type { FarmData } from "@/lib/types";
 import { CameraPanel } from "@/components/camera";
 import { FarmMap } from "@/components/farm-map";
 
 interface Props {
   data: FarmData;
-  changeCrop: (crop: CropFilter) => void;
   refresh: () => void;
   toast: (message: string, error?: boolean) => void;
 }
 
-export function LiveScreen({ data, changeCrop, refresh, toast }: Props) {
+export function LiveScreen({ data, refresh, toast }: Props) {
   const battery = data.telemetry?.battery ?? null;
 
   return (
     <div className="grid-2">
-      <CameraPanel data={data} crop={data.settings.selectedCrop} onCropChange={changeCrop} onRefresh={refresh} toast={toast} autoCapture/>
+      <CameraPanel data={data} crop={data.settings.selectedCrop} onRefresh={refresh} toast={toast} autoCapture/>
       <div className="stack">
         <section className="panel battery">
           <BatteryMedium size={30}/>

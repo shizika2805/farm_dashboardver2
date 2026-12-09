@@ -1,10 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
-import { ArrowRight, Circle, LoaderCircle, Maximize2, Minimize2, Power, Square, Video, VideoOff } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, LoaderCircle, Maximize2, Minimize2, Power, Video, VideoOff } from "lucide-react";
 import { STATUS_COLORS, STATUS_LABELS, cropName, type CropFilter, type Detection, type FarmData, type HealthStatus } from "@/lib/types";
-import { CropSelect } from "./ui";
 import { uncertaintyLabel, remember } from "./camera-parts/camera-helpers";
-import { useCameraCapture } from "./camera-parts/use-camera-capture";
 import { useCameraFullscreen } from "./camera-parts/use-camera-fullscreen";
 import { useCameraSource } from "./camera-parts/use-camera-source";
 import { useDetectionLoop } from "./camera-parts/use-detection-loop";
@@ -15,7 +13,6 @@ const STATUSES: HealthStatus[] = ["healthy", "wilting", "disease", "pest"];
 interface Props {
   data: FarmData;
   crop: CropFilter;
-  onCropChange: (crop: CropFilter) => void;
   onOpen?: () => void;
   onRefresh: () => void;
   toast: (message: string, error?: boolean) => void;
@@ -28,9 +25,7 @@ interface Props {
  * A Raspberry Pi stream is offered only after an address has been saved in Settings.
  * There is no sample image, and boxes are drawn only from real model results.
  */
-export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast, compact = false, autoCapture = false }: Props) {
-  const shownRef = useRef<Detection[]>([]);
-  const recorderRef = useRef<MediaRecorder | null>(null);
+export function CameraPanel({ data, crop, onOpen, onRefresh, toast, compact = false, autoCapture = false }: Props) {
   const [boxes, setBoxes] = useState<Detection[]>([]);
   const [modelNote, setModelNote] = useState("");
 
@@ -50,7 +45,6 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
     compact,
     autoStart: autoCapture,
     toast,
-    recorderRef,
     resetSave,
     setBoxes,
     setModelNote,
@@ -79,24 +73,12 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
   const shown: Detection[] = !live ? [] : data.modelConnected ? boxes : piFresh && data.telemetry
     ? data.telemetry.detections.map(d => (crop === "all" || d.crop === crop || d.crop === "unknown" ? d : { ...d, crop: "unknown" as const, status: "unknown" as const }))
     : [];
-  shownRef.current = shown;
   const known = shown.filter(d => d.status !== "unknown");
   const note = modelNote || (!live
     ? (autoCapture ? "Automatic capture starts when the camera and detection model are connected. Keep this view open." : "")
     : data.modelConnected ? (autoCapture ? "Automatic capture is on. When a plant is detected, a frame is saved to History at most every 30 seconds while this view is open." : "Detection is on. Open live view to save observations automatically.")
     : piFresh ? "Showing detections sent by your Raspberry Pi. Automatic capture requires a connected model."
     : "Detection and automatic capture are unavailable because no model is connected yet.");
-
-  const { busy, recording, seconds, record } = useCameraCapture({
-    data,
-    shown,
-    shownRef,
-    getSource,
-    alive,
-    recorderRef,
-    toast,
-    onRefresh,
-  });
 
   const stageStyle = ratio >= 16 / 9 ? { width: "100%", aspectRatio: String(ratio) } : { height: "100%", aspectRatio: String(ratio) };
 
@@ -131,7 +113,6 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
         </div>
         {mode !== "off" && !ready && <div className="camera-wait"><LoaderCircle size={20} className="spin"/>{mode === "pi" && problem ? problem : "Starting camera…"}</div>}
         {live && <span className="camera-tag"><i/>LIVE{mode === "pi" ? " · Raspberry Pi" : ""}</span>}
-        {recording && <span className="camera-tag camera-rec"><i/>REC {seconds}s</span>}
         {mode === "off" && (
           <div className="camera-empty">
             <VideoOff size={32}/>
@@ -148,18 +129,15 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
       {!compact && (
         <>
           <div className="camera-controls">
-            <button className={`button ${recording ? "button-recording" : ""}`} onClick={record} disabled={!live || busy}>
-              {recording ? <Square size={14} fill="currentColor"/> : <Circle size={14} className="record-dot"/>}{recording ? "Stop" : "Record"}
-            </button>
             <div className="camera-options">
               {mode === "device" && cameras.length > 1 && (
                 <div className="camera-crop"><span>Camera</span>
-                  <select className="plain-select" style={{ maxWidth: 200 }} aria-label="Choose camera" value={cameraId} onChange={event => pickCamera(event.target.value)} disabled={recording}>
+                  <select className="plain-select" style={{ maxWidth: 200 }} aria-label="Choose camera" value={cameraId} onChange={event => pickCamera(event.target.value)}>
                     {cameras.map(camera => <option key={camera.id} value={camera.id}>{camera.label}</option>)}
                   </select>
                 </div>
               )}
-              <div className="camera-crop"><span>Detect</span><CropSelect value={crop} onChange={onCropChange} allLabel="Select Crops"/></div>
+              <div className="camera-crop"><span>Selected crop</span><strong>{crop === "all" ? "No crop selected — choose one in monitoring setup" : cropName(crop)}</strong></div>
             </div>
           </div>
           {saveMessage && <p className="camera-note" role="status">{saveMessage}</p>}
