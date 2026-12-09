@@ -86,6 +86,7 @@ export const scans = pgTable("crop_scans", {
   disease: text("disease"),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
+  altitude: doublePrecision("altitude"),
   source: text("source").notNull(),
   capturedAt: timestamp("captured_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [

@@ -21,6 +21,7 @@ export interface Scan {
   disease: string | null;
   latitude: number | null;
   longitude: number | null;
+  altitude: number | null;
   source: string;
   capturedAt: string;
 }

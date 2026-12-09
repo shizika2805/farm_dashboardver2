@@ -4,7 +4,6 @@ import { CalendarDays, Check, LoaderCircle, LogOut, Moon, RefreshCw, Sun, Triang
 import { DAY, dateKey, filteredScans, forecastSummary } from "@/lib/analytics";
 import { CROPS, STATUS_LABELS, cropName, type CropFilter, type Page, type Scan } from "@/lib/types";
 import type { DashboardLanguage } from "@/components/dashboard/dashboard-copy";
-import { adviceFor } from "@/lib/advice";
 import { ScanDetail } from "@/components/scan-detail";
 import { Brand, Modal } from "@/components/ui";
 import { PredictionAlert } from "@/components/prediction-alert";
@@ -251,36 +250,15 @@ export default function FarmApp() {
       )}
 
       {finding && (
-        <Modal title={`${cropName(finding.crop)} · ${finding.disease || STATUS_LABELS[finding.status]}`} onClose={() => setFinding(null)}>
-          {finding.captureId && <img className="finding-evidence" src={`/api/captures?id=${finding.captureId}`} alt={`Image for ${cropName(finding.crop)} scan`} />}
-          <p className="modal-text">{STATUS_LABELS[finding.status]} · {Math.round(finding.confidence)}% confidence · {new Date(finding.capturedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-          {finding.latitude !== null && finding.longitude !== null ? (
-            <button
-              type="button"
-              className="button button-compact button-primary"
-              style={{ marginTop: 10 }}
-              onClick={() => {
-                setFocusedScanId(finding.id);
-                setFinding(null);
-                navigate("tracker");
-              }}
-            >
-              View on Field Tracker
-            </button>
-          ) : (
-            <p className="modal-text" style={{ marginTop: 8, color: "var(--muted)" }}>
-              No GPS coordinates recorded for this observation.
-            </p>
-          )}
-          <dl className="detail-list">
-            <div><dt>Possible cause</dt><dd>{adviceFor(finding).cause}</dd></div>
-            <div><dt>What to do</dt><dd>{adviceFor(finding).recommendation}</dd></div>
-          </dl>
-          <div className="modal-footer">
-            <p>{finding.source === "demo" ? "Sample finding for the demo farm." : "Confirm in the field before treating."}</p>
-            <button className="button button-primary" onClick={() => setFinding(null)}>Close</button>
-          </div>
-        </Modal>
+        <ScanDetail
+          scan={finding}
+          onClose={() => setFinding(null)}
+          onLocateScan={scan => {
+            setFocusedScanId(scan.id);
+            setFinding(null);
+            navigate("tracker");
+          }}
+        />
       )}
     </div>
   );

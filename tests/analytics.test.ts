@@ -4,7 +4,7 @@ import { dateKey, evaluateSavedForecasts, predictionSeries } from "../src/lib/an
 import type { PredictionSnapshot, Scan } from "../src/lib/types";
 
 function scan(day: string, status: Scan["status"] = "healthy"): Scan {
-  return { id: day, crop: "tomato", status, count: 1, confidence: 90, disease: null, latitude: null, longitude: null, captureId: null, source: "camera", capturedAt: `${day}T12:00:00`, farmId: null };
+  return { id: day, crop: "tomato", status, count: 1, confidence: 90, disease: null, latitude: null, longitude: null, altitude: null, captureId: null, source: "camera", capturedAt: `${day}T12:00:00`, farmId: null };
 }
 
 test("saved forecast evaluation uses later classified observations only", () => {
