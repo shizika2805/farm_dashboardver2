@@ -18,5 +18,5 @@ export const HEAD: Record<Page, [string, string]> = {
   health: ["Crop health", "How each crop is doing, in plain terms."],
   history: ["Monitoring History", "Past crop scans and monitoring records."],
   notifications: ["Notifications", "Follow-up monitoring alerts for areas with pest, disease, or wilting."],
-  settings: ["Settings", "Your account, camera, and help."],
+  settings: ["Settings", "Your account, password security, and help."],
 };
