@@ -106,9 +106,6 @@ export function FollowUpsScreen({ data, language, onLocateScan }: Props) {
   const markCompleted = (id: string) =>
     setFollowUps(prev => prev.map(f => f.id === id ? { ...f, status: "completed" } : f));
 
-  const reschedule = (id: string, newDate: string) =>
-    setFollowUps(prev => prev.map(f => f.id === id ? { ...f, scheduledDate: newDate, status: "upcoming" } : f));
-
   const removeFollowUp = (id: string) =>
     setFollowUps(prev => prev.filter(f => f.id !== id));
 
@@ -164,7 +161,7 @@ export function FollowUpsScreen({ data, language, onLocateScan }: Props) {
                     flexDirection: "column",
                     gap: 6,
                     padding: 10,
-                    border: `1px solid var(--line)`,
+                    border: "1px solid var(--line)",
                     borderRadius: 8,
                     background: "var(--bg)",
                     cursor: "pointer",
