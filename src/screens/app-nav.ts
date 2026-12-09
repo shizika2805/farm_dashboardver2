@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, LayoutDashboard, MapPin, Settings, Sprout, Video, type LucideIcon } from "lucide-react";
+import { Bell, ChartNoAxesCombined, LayoutDashboard, MapPin, Settings, Sprout, Video, type LucideIcon } from "lucide-react";
 import type { Page } from "@/lib/types";
 
 export const NAV: { id: Page; label: string; short: string; icon: LucideIcon }[] = [
@@ -7,6 +7,7 @@ export const NAV: { id: Page; label: string; short: string; icon: LucideIcon }[]
   { id: "tracker", label: "Field Tracker", short: "Tracker", icon: MapPin },
   { id: "health", label: "Crop health", short: "Health", icon: Sprout },
   { id: "history", label: "Monitoring History", short: "History", icon: ChartNoAxesCombined },
+  { id: "notifications", label: "Notifications", short: "Alerts", icon: Bell },
   { id: "settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 export const HEAD: Record<Page, [string, string]> = {
