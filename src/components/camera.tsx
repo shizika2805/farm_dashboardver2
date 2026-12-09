@@ -89,9 +89,9 @@ export function CameraPanel({ data, crop, onOpen, onRefresh, toast, compact = fa
         {compact && onOpen
           ? <button className="text-button" onClick={onOpen}>Open live view<ArrowRight size={15}/></button>
           : <div className="camera-heading-actions">
-              {mode !== "off" && <button className="button button-compact" onClick={() => void toggleFullView()} aria-label={fullView ? "Exit full-screen camera" : "Open full-screen camera"} title={fullView ? "Exit full view" : "Full view"}>
-                {fullView ? <Minimize2 size={15}/> : <Maximize2 size={15}/>} {fullView ? "Exit full view" : "Full view"}
-              </button>}
+              <button type="button" className="icon-button map-fullscreen-button" onClick={() => void toggleFullView()} aria-label={fullView ? "Exit full-screen camera" : "Open full-screen camera"} aria-pressed={fullView} title={fullView ? "Exit full view (Esc)" : "View camera fullscreen"}>
+                {fullView ? <Minimize2 size={20}/> : <Maximize2 size={20}/>}
+              </button>
               {mode !== "off" && <button className="button button-compact" onClick={() => { if (piAuto) remember("look-updrone-pi-off", "1"); turnOff(); }}><Power size={15}/>Turn off</button>}
             </div>}
       </div>
