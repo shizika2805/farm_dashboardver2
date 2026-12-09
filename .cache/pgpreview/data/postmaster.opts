@@ -1,0 +1,1 @@
+/home/user/farm_dashboardver2/.cache/pgpreview/node_modules/@embedded-postgres/linux-x64/native/bin/postgres "-D" ".cache/pgpreview/data" "-p" "55433" "-c" "listen_addresses=127.0.0.1"

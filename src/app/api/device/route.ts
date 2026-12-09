@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/data/db";
 import { settings, scans, telemetry } from "@/data/db/schema";
+import { getFarm } from "@/data/farms";
 import { apiError, hashToken, requireUser } from "@/lib/auth";
 import type { Detection } from "@/lib/types";
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
     if (!config) return Response.json({ error: "Invalid device token." }, { status: 401 });
     if (Number(request.headers.get("content-length") || 0) > 100000) return Response.json({ error: "Payload too large." }, { status: 413 });
     const body = await request.json();
+    const farm = await getFarm(config.userId);
     if (!Array.isArray(body.detections) || body.detections.length > 100) return Response.json({ error: "Send an array of at most 100 detections." }, { status: 400 });
     const detections: Detection[] = [];
     for (const item of body.detections) {
@@ -49,7 +51,7 @@ export async function POST(request: Request) {
     await db.transaction(async tx => {
       await tx.insert(telemetry).values(payload).onConflictDoUpdate({ target: telemetry.userId, set: payload });
       const accepted = detections.filter(d => config.selectedCrop === "all" || d.crop === config.selectedCrop || d.crop === "unknown");
-      if (accepted.length) await tx.insert(scans).values(accepted.map(d => ({ userId: config.userId, crop: d.crop, status: d.status, confidence: d.confidence, disease: d.disease || null, latitude, longitude, count: 1, source: "device" })));
+      if (accepted.length) await tx.insert(scans).values(accepted.map(d => ({ userId: config.userId, farmId: farm.id, crop: d.crop, status: d.status, confidence: d.confidence, disease: d.disease || null, latitude, longitude, count: 1, source: "device" })));
     });
     return Response.json({ ok: true, accepted: detections.length, selectedCrop: config.selectedCrop, confidence: config.confidence });
   } catch (e) { return apiError(e); }

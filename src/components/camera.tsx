@@ -59,6 +59,7 @@ export function CameraPanel({ data, crop, onCropChange, onOpen, onRefresh, toast
     mode,
     modelConnected: data.modelConnected,
     userId: data.user.id,
+    farmId: data.user.farmId,
     getSource,
     onRefresh,
     toast,

@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/data/db";
 import { captures, scans, settings, telemetry } from "@/data/db/schema";
+import { getFarm } from "@/data/farms";
 import { apiError, requireUser } from "@/lib/auth";
 import { cleanDetections, modelConfigured, runModel } from "@/lib/model";
 import { logDiagnostic } from "@/lib/logger";
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     if (lastCall.size > 5000) { lastCall.clear(); lastRecord.clear(); }
     lastCall.set(user.id, now);
     const body = await request.json();
+    const farm = await getFarm(user.id, body.farmId);
     const image = typeof body.image === "string" && body.image.length < 1_900_000 ? /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(body.image) : null;
     if (!image) return Response.json({ connected: true, error: "Send one JPEG camera frame." }, { status: 400 });
     // A farmer-requested observation is durable evidence even when the model
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
     const recordRequested = body.record === true;
     const [existingCapture] = recordRequested && clientId
       ? await db.select({ id: captures.id, scansSaved: captures.scansSaved }).from(captures)
-          .where(and(eq(captures.userId, user.id), eq(captures.clientId, clientId))).limit(1)
+          .where(and(eq(captures.userId, user.id), eq(captures.farmId, farm.id), eq(captures.clientId, clientId))).limit(1)
       : [];
     const record = recordRequested && (!!existingCapture || now - (lastRecord.get(user.id) || 0) >= 8000);
     const scansAlreadySaved = existingCapture?.scansSaved ?? false;
@@ -39,6 +41,7 @@ export async function POST(request: Request) {
       else {
         const [capture] = await db.insert(captures).values({
           userId: user.id,
+          farmId: farm.id,
           type: "capture",
           dataUrl: body.image,
           clientId: clientId || null,
@@ -99,6 +102,7 @@ export async function POST(request: Request) {
           const inserted = await tx.insert(scans).values(
             known.map(detection => ({
               userId: user.id,
+              farmId: farm.id,
               captureId: savedCaptureId || null,
               crop: detection.crop,
               status: detection.status,

@@ -1,21 +1,30 @@
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/data/db";
-import { users, settings, scans, captures, telemetry, predictionSnapshots } from "@/data/db/schema";
+import { getFarm } from "@/data/farms";
+import { loadDashboardSummary } from "@/data/dashboard-summary";
+import { users, settings, scans, captures, telemetry, predictionSnapshots, farms } from "@/data/db/schema";
 import { apiError, hashPassword, hashToken, requireUser, safeUser, verifyPassword } from "@/lib/auth";
 export const dynamic = "force-dynamic";
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await requireUser();
+    const farm = await getFarm(user.id, new URL(request.url).searchParams.get("farmId") ?? undefined);
+    const requestedDays = new URL(request.url).searchParams.get("dashboardDays");
+    if (requestedDays !== null) {
+      const days = Number(requestedDays);
+      if (!Number.isInteger(days) || ![7, 30, 90].includes(days)) return Response.json({ error: "Choose a valid monitoring period." }, { status: 400 });
+      return Response.json(await loadDashboardSummary(user.id, days, farm.id), { headers: { "Cache-Control": "no-store" } });
+    }
     const predictionCutoff = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
     const [[config], rows, media, predictions, [drone]] = await Promise.all([
       db.select().from(settings).where(eq(settings.userId, user.id)),
-      db.select().from(scans).where(and(eq(scans.userId, user.id), gte(scans.capturedAt, new Date(Date.now() - 365 * 86400000)))).orderBy(desc(scans.capturedAt)).limit(20000),
-      db.select({ id: captures.id, type: captures.type, isDemo: captures.isDemo, createdAt: captures.createdAt }).from(captures).where(eq(captures.userId, user.id)).orderBy(desc(captures.createdAt)).limit(50),
-      db.select().from(predictionSnapshots).where(and(eq(predictionSnapshots.userId, user.id), gte(predictionSnapshots.issueDate, predictionCutoff))).orderBy(desc(predictionSnapshots.issueDate), predictionSnapshots.targetDate).limit(3000),
+      db.select().from(scans).where(and(eq(scans.userId, user.id), eq(scans.farmId, farm.id), gte(scans.capturedAt, new Date(Date.now() - 365 * 86400000)))).orderBy(desc(scans.capturedAt)).limit(20000),
+      db.select({ id: captures.id, type: captures.type, isDemo: captures.isDemo, createdAt: captures.createdAt }).from(captures).where(and(eq(captures.userId, user.id), eq(captures.farmId, farm.id))).orderBy(desc(captures.createdAt)).limit(50),
+      db.select().from(predictionSnapshots).where(and(eq(predictionSnapshots.userId, user.id), eq(predictionSnapshots.farmId, farm.id), gte(predictionSnapshots.issueDate, predictionCutoff))).orderBy(desc(predictionSnapshots.issueDate), predictionSnapshots.targetDate).limit(3000),
       db.select().from(telemetry).orderBy(desc(telemetry.updatedAt)).limit(1),
     ]);
-    return Response.json({ user: safeUser(user), settings: { streamUrl: process.env.PI_CAMERA_URL ? "/api/camera" : config.streamUrl, confidence: config.confidence, selectedCrop: config.selectedCrop, notifications: config.notifications, hasDeviceToken: !!config.deviceTokenHash }, scans: rows, captures: media, predictions, telemetry: user.isDemo ? null : drone || null, modelConnected: !!process.env.MODEL_SERVER_URL }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ user: { ...safeUser(user), farmId: farm.id, farmName: farm.name, farmLocation: farm.location, farmBoundary: farm.boundary, farmCrops: farm.crops }, settings: { streamUrl: process.env.PI_CAMERA_URL ? "/api/camera" : config.streamUrl, confidence: config.confidence, selectedCrop: config.selectedCrop, notifications: config.notifications, hasDeviceToken: !!config.deviceTokenHash }, scans: rows, captures: media, predictions, telemetry: user.isDemo ? null : drone || null, modelConnected: !!process.env.MODEL_SERVER_URL }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) { return apiError(e); }
 }
 export async function PATCH(request: Request) {
@@ -70,7 +79,11 @@ export async function PATCH(request: Request) {
         }
       }
 
-      await db.update(users).set({ fullName, farmName, email }).where(eq(users.id, user.id));
+      const currentFarm = await getFarm(user.id);
+      await db.transaction(async tx => {
+        await tx.update(users).set({ fullName, email, ...(currentFarm.id === user.id ? { farmName } : {}) }).where(eq(users.id, user.id));
+        await tx.update(farms).set({ name: farmName }).where(and(eq(farms.id, currentFarm.id), eq(farms.userId, user.id)));
+      });
       return Response.json({ ok: true });
     }
     const changes: Partial<typeof settings.$inferInsert> = {};

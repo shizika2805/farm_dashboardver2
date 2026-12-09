@@ -140,14 +140,15 @@ export async function POST(request: Request) {
         return Response.json({ error: "Too many attempts. Try again in 10 minutes." }, { status: 429 });
       }
 
-      const username = String(body.username || "").trim().toLowerCase();
+      const identifier = String(body.identifier || body.username || "").trim().toLowerCase();
+      const isEmail = identifier.includes("@");
       const code = String(body.recoveryCode || "").trim();
       if (
-        !/^[a-z0-9][a-z0-9 _-]{2,39}$/.test(username) ||
+        !(isEmail ? identifier.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier) : /^[a-z0-9][a-z0-9 _-]{2,39}$/.test(identifier)) ||
         !/^[A-Za-z0-9_-]{32}$/.test(code) ||
         password.length < 8 || password.length > 128
       ) {
-        return Response.json({ error: "Check your farm name, recovery code, and new password." }, { status: 400 });
+        return Response.json({ error: "Check your email or existing username, recovery code, and new password." }, { status: 400 });
       }
 
       const consumed = await db.transaction(async tx => {
@@ -157,7 +158,7 @@ export async function POST(request: Request) {
             recoveryCodeHash: null,
           })
           .where(and(
-            eq(users.username, username),
+            isEmail ? eq(users.email, identifier) : eq(users.username, identifier),
             eq(users.recoveryCodeHash, hashToken(code))
           ))
           .returning({ id: users.id });
@@ -170,7 +171,7 @@ export async function POST(request: Request) {
       });
 
       if (!consumed) {
-        return Response.json({ error: "The farm name or recovery code is incorrect, expired, or already used." }, { status: 400 });
+        return Response.json({ error: "The email, username, or recovery code is incorrect, expired, or already used." }, { status: 400 });
       }
 
       return Response.json({ ok: true });
