@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { summarize } from "@/lib/analytics";
-import { CROPS, STATUS_COLORS, STATUS_LABELS, type FarmData, type HealthStatus } from "@/lib/types";
+import { useMemo, useState } from "react";
+import { summarize, filteredScans, DAY } from "@/lib/analytics";
+import { CROPS, STATUS_COLORS, type FarmData, type HealthStatus, type Scan } from "@/lib/types";
 import { statusNames, cropNames, type DashboardLanguage } from "@/components/dashboard/dashboard-copy";
 
 const HEALTH_STATUSES: HealthStatus[] = ["healthy", "wilting", "disease", "pest"];
@@ -32,31 +32,77 @@ const STATUS_WORDS: Record<DashboardLanguage, Record<HealthStatus, StatusWords>>
 
 interface Props {
   data: FarmData;
+  onLocateScan?: (scan: Scan) => void;
 }
 
-export function HealthScreen({ data }: Props) {
+const DATE_RANGES: { id: number | "all"; label: string }[] = [
+  { id: 7, label: "Last 7 days" },
+  { id: 30, label: "Last 30 days" },
+  { id: 90, label: "Last 90 days" },
+  { id: "all", label: "All time" },
+];
+
+export function HealthScreen({ data, onLocateScan }: Props) {
   const [language, setLanguage] = useState<DashboardLanguage>("en");
+  const [days, setDays] = useState<number | "all">(7);
   const t = STATUS_WORDS[language];
+
+  const currentScans = useMemo(() => {
+    if (days === "all") return data.scans;
+    return filteredScans(data.scans, "all", days);
+  }, [data.scans, days]);
+
+  const previousScans = useMemo(() => {
+    if (days === "all") return [];
+    const cutoff = Date.now() - days * DAY;
+    const prevCutoff = Date.now() - (days * 2) * DAY;
+    return data.scans.filter(s => new Date(s.capturedAt).getTime() >= prevCutoff && new Date(s.capturedAt).getTime() < cutoff);
+  }, [data.scans, days]);
 
   return (
     <div className="crop-health-only">
-      <div className="panel" style={{ padding: 20, marginBottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <p style={{ margin: 0, fontSize: 14, color: "var(--muted)", flex: 1 }}>
-          {language === "en"
-            ? "How each crop is doing, based on all recorded scans. Colors are the same across the whole system."
-            : "Kung ano ang kondisyon ng bawat halaman, batay sa lahat ng naitalang scans. Pare-pareho ang kulay sa buong sistemang ito."}
-        </p>
-        <div role="group" aria-label={language === "en" ? "Crop health language" : "Wika ng kalusugan ng pananim"}>
-          <button type="button" aria-pressed={language === "en"} onClick={() => setLanguage("en")} style={{ padding: "4px 10px", fontSize: 13, border: "1px solid var(--line)", borderRadius: 6, background: language === "en" ? "var(--surface)" : "transparent", cursor: "pointer" }}>EN</button>
-          <span style={{ fontSize: 12, color: "var(--muted)" }}> / </span>
-          <button type="button" aria-pressed={language === "fil"} onClick={() => setLanguage("fil")} style={{ padding: "4px 10px", fontSize: 13, border: "1px solid var(--line)", borderRadius: 6, background: language === "fil" ? "var(--surface)" : "transparent", cursor: "pointer" }}>FIL</button>
+      <div className="panel" style={{ padding: 20, marginBottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 200 }}>
+          <p style={{ margin: 0, fontSize: 14, color: "var(--muted)", flex: 1 }}>
+            {language === "en"
+              ? "How each crop is doing, based on recorded scans for the selected period. Colors are the same across the whole system."
+              : "Kung ano ang kondisyon ng bawat halaman, batay sa mga naitalang scans para sa napiling panahon. Pare-pareho ang kulay sa buong sistemang ito."}
+          </p>
+          <div role="group" aria-label={language === "en" ? "Crop health language" : "Wika ng kalusugan ng pananim"}>
+            <button type="button" aria-pressed={language === "en"} onClick={() => setLanguage("en")} style={{ padding: "4px 10px", fontSize: 13, border: "1px solid var(--line)", borderRadius: 6, background: language === "en" ? "var(--surface)" : "transparent", cursor: "pointer" }}>EN</button>
+            <span style={{ fontSize: 12, color: "var(--muted)" }}> / </span>
+            <button type="button" aria-pressed={language === "fil"} onClick={() => setLanguage("fil")} style={{ padding: "4px 10px", fontSize: 13, border: "1px solid var(--line)", borderRadius: 6, background: language === "fil" ? "var(--surface)" : "transparent", cursor: "pointer" }}>FIL</button>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 6, minWidth: 150 }}>
+          {DATE_RANGES.map(range => (
+            <button
+              key={range.id}
+              type="button"
+              onClick={() => setDays(range.id)}
+              style={{
+                padding: "4px 10px",
+                fontSize: 12,
+                border: `1px solid ${days === range.id ? "var(--green)" : "var(--line)"}`,
+                borderRadius: 6,
+                background: days === range.id ? "var(--soft)" : "transparent",
+                cursor: "pointer",
+                color: days === range.id ? "var(--green)" : "inherit",
+              }}
+            >
+              {range.label}
+            </button>
+          ))}
         </div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {CROPS.map(crop => {
-          const cropScans = data.scans.filter(scan => scan.crop === crop.id);
-          const { counts, total } = summarize(cropScans);
+          const cropScans = currentScans.filter(scan => scan.crop === crop.id);
+          const prevCropScans = previousScans.filter(scan => scan.crop === crop.id);
+          const { counts, total, health, affected } = summarize(cropScans);
+          const prevSummary = summarize(prevCropScans);
 
           const breakdown = HEALTH_STATUSES.map(status => ({
             status,
@@ -68,6 +114,14 @@ export function HealthScreen({ data }: Props) {
           const topStatus = breakdown.filter(b => b.pct > 0).sort((a, b) => b.pct - a.pct)[0];
           const topWord = topStatus ? t[topStatus.status] : null;
           const cropLabel = cropNames[language][crop.id] || crop.local;
+
+          const hasAttention = affected > 0;
+          const trend = prevSummary.total > 0 ? affected - prevSummary.affected : 0;
+          const trendLabel = trend > 0 ? (language === "en" ? "Worsening" : "Lumalabis") : trend < 0 ? (language === "en" ? "Improving" : "Lumababang") : (language === "en" ? "Same" : "Pareho");
+
+          const affectedScanWithGPS = cropScans.find(
+            s => (s.status === "wilting" || s.status === "disease" || s.status === "pest") && s.latitude !== null && s.longitude !== null
+          );
 
           let offset = 0;
           const segments = breakdown
@@ -84,7 +138,7 @@ export function HealthScreen({ data }: Props) {
               className="panel crop-health-card"
               key={crop.id}
               aria-label={`${cropLabel} crop health`}
-              style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 22, padding: "20px 24px" }}
+              style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 22, padding: "20px 24px", borderLeft: hasAttention ? `4px solid ${STATUS_COLORS.disease}` : "transparent" }}
             >
               <div
                 className="donut-chart"
@@ -121,6 +175,13 @@ export function HealthScreen({ data }: Props) {
               </div>
 
               <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 8 }}>
+                {hasAttention && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "var(--danger-soft)", borderRadius: 6, fontSize: 12, color: STATUS_COLORS.disease, fontWeight: 600 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: STATUS_COLORS.disease, display: "inline-block" }} />
+                    {language === "en" ? "Needs attention" : "Kailangang suriin"}
+                  </div>
+                )}
+
                 {breakdown.map(b => {
                   const word = t[b.status];
                   return (
@@ -131,6 +192,7 @@ export function HealthScreen({ data }: Props) {
                     </div>
                   );
                 })}
+
                 {topWord && (
                   <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "var(--soft)", fontSize: 13, color: "var(--text)" }}>
                     <strong style={{ textTransform: "uppercase", fontSize: 11, letterSpacing: "0.5px", display: "block", marginBottom: 4, color: topWord.label === "Healthy" || topWord.label === "Malusog" ? STATUS_COLORS.healthy : STATUS_COLORS.disease }}>
@@ -140,9 +202,43 @@ export function HealthScreen({ data }: Props) {
                     <strong>{language === "en" ? "Do this:" : "Gawin:"} </strong>{topWord.action}
                   </div>
                 )}
+
+                {prevSummary.total > 0 && (
+                  <div style={{ marginTop: 8, fontSize: 12, color: "var(--muted)", display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ fontSize: 10, color: trend > 0 ? STATUS_COLORS.disease : trend < 0 ? STATUS_COLORS.healthy : "var(--muted)" }}>
+                      {trend > 0 ? "↑" : trend < 0 ? "↓" : "→"}
+                    </span>
+                    {language === "en" ? `vs previous period: ${trendLabel}` : `laban sa nakaraang panahon: ${trendLabel}`}
+                  </div>
+                )}
+
                 <div style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>
                   {total} {total === 1 ? (language === "en" ? "scan" : "suri") : (language === "en" ? "scans" : "scans")} {language === "en" ? "recorded" : "naitala"}
                 </div>
+
+                {affectedScanWithGPS && onLocateScan && (
+                  <button
+                    type="button"
+                    onClick={() => onLocateScan(affectedScanWithGPS)}
+                    style={{
+                      marginTop: 10,
+                      padding: "8px 14px",
+                      fontSize: 13,
+                      border: `1px solid ${STATUS_COLORS.disease}`,
+                      borderRadius: 6,
+                      background: "transparent",
+                      color: STATUS_COLORS.disease,
+                      cursor: "pointer",
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <span style={{ width: 12, height: 12, borderRadius: "50%", background: STATUS_COLORS.disease, display: "inline-block" }} />
+                    {language === "en" ? "View on Field Tracker" : "Tingnan sa Field Tracker"}
+                  </button>
+                )}
               </div>
             </section>
           );

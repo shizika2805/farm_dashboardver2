@@ -191,7 +191,15 @@ export default function FarmApp() {
 
             {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast} autoCapture={autoCapture}/>}
 
-            {page === "health" && <HealthScreen data={data}/>}
+            {page === "health" && (
+              <HealthScreen
+                data={data}
+                onLocateScan={scan => {
+                  setFocusedScanId(scan.id);
+                  navigate("tracker");
+                }}
+              />
+            )}
 
             {page === "history" && (
               <div><HistoryView data={data} scans={data.scans} startDate={startDate} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
