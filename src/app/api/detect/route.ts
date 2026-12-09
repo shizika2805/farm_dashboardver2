@@ -71,6 +71,7 @@ export async function POST(request: Request) {
         updatedAt: telemetry.updatedAt,
       })
       .from(telemetry)
+      .where(eq(telemetry.userId, user.id))
       .orderBy(desc(telemetry.updatedAt))
       .limit(1);
 
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
       : Infinity;
 
     const fix =
-      dronePosition &&
+      !user.isDemo && dronePosition &&
       gpsAge >= 0 &&
       gpsAge <= 45_000 &&
       typeof dronePosition.latitude === "number" &&
