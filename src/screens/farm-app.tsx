@@ -17,7 +17,7 @@ import { MonitoringSetup } from "./monitoring-setup";
 import { LiveScreen } from "./live-screen";
 import { HealthScreen } from "./health-screen";
 import { FieldTrackerScreen } from "./field-tracker-screen";
-import { NotificationsScreen } from "./notifications-screen";
+import { FollowUpsScreen } from "./follow-ups-screen";
 import { HistoryView } from "./history-view";
 import { SettingsView } from "./settings-view";
 
@@ -129,7 +129,7 @@ export default function FarmApp() {
   const week = useMemo(() => (data ? filteredScans(data.scans, "all", 7) : []), [data]);
   const forecast = useMemo(() => (data ? forecastSummary(data.scans, startDate) : null), [data, startDate]);
   const findings = useMemo(() => CROPS.map(c => week.find(s => s.crop === c.id && s.status === "disease") || week.find(s => s.crop === c.id && s.status === "pest") || week.find(s => s.crop === c.id && s.status === "wilting")).filter((s): s is Scan => !!s), [week]);
-  const notificationCount = useMemo(() => data ? data.scans.filter(s => s.status === "wilting" || s.status === "disease" || s.status === "pest").length : 0, [data]);
+  const followUpCount = useMemo(() => data ? data.scans.filter(s => s.status === "wilting" || s.status === "disease" || s.status === "pest").length : 0, [data]);
 
   const hour = clock?.getHours() ?? 9;
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -147,7 +147,7 @@ export default function FarmApp() {
           {NAV.map(item => (
             <button key={item.id} className={`nav-item ${(page === item.id || (item.id === "monitor" && page === "live")) ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={(page === item.id || (item.id === "monitor" && page === "live")) ? "page" : undefined}>
               <item.icon size={21}/>
-              {item.id === "notifications" && notificationCount > 0 && <span className="nav-badge">{notificationCount}</span>}
+              {item.id === "follow-ups" && followUpCount > 0 && <span className="nav-badge">{followUpCount}</span>}
               <span className="nav-long">{item.label}</span>
               <span className="nav-short">{item.short}</span>
             </button>
@@ -213,8 +213,8 @@ export default function FarmApp() {
               <div><HistoryView data={data} scans={data.scans} startDate={startDate} language={language} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
             )}
 
-            {page === "notifications" && (
-              <NotificationsScreen
+            {page === "follow-ups" && (
+              <FollowUpsScreen
                 data={data}
                 language={language}
                 onLocateScan={scan => {
