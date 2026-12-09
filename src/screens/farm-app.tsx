@@ -16,6 +16,7 @@ import { MonitoringSetup } from "./monitoring-setup";
 import { LiveScreen } from "./live-screen";
 import { HealthScreen } from "./health-screen";
 import { FieldTrackerScreen } from "./field-tracker-screen";
+import { NotificationsScreen } from "./notifications-screen";
 import { HistoryView } from "./history-view";
 import { SettingsView } from "./settings-view";
 
@@ -192,6 +193,16 @@ export default function FarmApp() {
 
             {page === "history" && (
               <div><HistoryView data={data} scans={data.scans} startDate={startDate} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
+            )}
+
+            {page === "notifications" && (
+              <NotificationsScreen
+                data={data}
+                onLocateScan={scan => {
+                  setFocusedScanId(scan.id);
+                  navigate("tracker");
+                }}
+              />
             )}
 
             {page === "settings" && <SettingsView data={data} refresh={refresh} toast={toast} dark={dark} setDark={setDark} onLogout={() => setLogoutOpen(true)}/>}

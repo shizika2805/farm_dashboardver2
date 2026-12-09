@@ -1,7 +1,7 @@
 export type Crop = "bitter-gourd" | "chili" | "tomato";
 export type CropFilter = Crop | "all";
 export type HealthStatus = "healthy" | "wilting" | "disease" | "pest" | "unknown";
-export type Page = "dashboard" | "monitor" | "tracker" | "live" | "health" | "history" | "settings";
+export type Page = "dashboard" | "monitor" | "tracker" | "live" | "health" | "history" | "notifications" | "settings";
 export interface Detection {
   crop: Crop | "unknown";
   status: HealthStatus;

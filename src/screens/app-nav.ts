@@ -15,6 +15,7 @@ export const HEAD: Record<Page, [string, string]> = {
   tracker: ["Field Tracker", "Recorded GPS locations of crop observations."],
   live: ["Drone live view", "See your camera, take photos, and check plants as you fly."],
   health: ["Crop health", "Overall scan breakdown for each crop."],
-  history: ["History & predictions", "Past scans and the outlook for the next 7 days."],
+  history: ["Monitoring History", "Past crop scans and monitoring records."],
+  notifications: ["Notifications", "Follow-up monitoring alerts for areas with pest, disease, or wilting."],
   settings: ["Settings", "Your account, camera, and help."],
 };
