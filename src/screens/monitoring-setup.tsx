@@ -15,7 +15,7 @@ export function MonitoringSetup({ data, onBack, onBegin }: { data: FarmData; onB
   const [operator, setOperator] = useState(false);
   const [inspected, setInspected] = useState(false);
   const [farmError, setFarmError] = useState(false);
-  const { camera, gps, drone, coordinatesSeen, recheck } = useMonitoringChecks(data.settings.streamUrl, data.user.isDemo);
+  const { camera, gps, recheck } = useMonitoringChecks(data.settings.streamUrl, data.user.isDemo);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,17 +30,23 @@ export function MonitoringSetup({ data, onBack, onBegin }: { data: FarmData; onB
   const fieldName = farms.find(farm => farm.id === farmId)?.name;
   const cropName = CROPS.find(item => item.id === crop)?.name;
   const areaComplete = !!fieldName && !!cropName;
-  const readinessComplete = operator && inspected && camera === "connected" && gps === "available" && drone === "connected";
+  const readinessComplete = operator && inspected && camera === "connected" && gps === "available";
   const completedSteps = Number(areaComplete) + Number(readinessComplete);
-  // Each step carries equal weight; partial checks move the bar without marking a step complete.
   const areaProgress = (Number(!!fieldName) + Number(!!cropName)) / 2;
-  const readinessProgress = (Number(operator) + Number(inspected) + Number(camera === "connected") + Number(gps === "available") + Number(drone === "connected")) / 5;
-  const progress = Math.round((areaProgress + readinessProgress) / 3 * 100);
+  const readinessProgress = (Number(operator) + Number(inspected) + Number(camera === "connected") + Number(gps === "available")) / 4;
+  const progress = Math.round((areaProgress + readinessProgress) / 2 * 100);
   const checks = [
-    { label: "Camera connection", icon: Camera, status: camera, detail: camera === "unavailable" ? "No verified camera frame." : undefined },
-    { label: "GPS availability", icon: MapPin, status: gps, detail: coordinatesSeen ? "Coordinates received; a current GPS fix cannot be verified." : "Current GPS fix cannot be verified." },
-    { label: "Application-to-drone connection", icon: Radio, status: drone, detail: "A direct drone connection signal is not available." },
+    { label: "Camera connection", icon: Camera, status: camera, detail: camera === "unavailable" ? "No verified camera frame — please check the camera." : undefined } as { label: string; icon: typeof Camera; status: string; detail?: string },
+    { label: "GPS availability", icon: MapPin, status: gps, detail: gps === "unavailable" ? "GPS signal not available — please check the GPS device." : "Coordinates received; a current GPS fix cannot be verified." } as { label: string; icon: typeof MapPin; status: string; detail?: string },
   ];
+
+  const blockedReasons: string[] = [];
+  if (!fieldName) blockedReasons.push("Please select a field.");
+  if (!cropName) blockedReasons.push("Please select a crop type.");
+  if (!operator) blockedReasons.push("Please confirm operator is present.");
+  if (!inspected) blockedReasons.push("Please confirm the drone was physically inspected.");
+  if (camera !== "connected") blockedReasons.push("Camera is not connected — please check the camera connection.");
+  if (gps !== "available") blockedReasons.push("GPS is not available — please check the GPS device.");
 
   return <div className="monitor-setup">
     <button className="monitor-back" type="button" onClick={onBack}><ArrowLeft size={18}/>Back to dashboard</button>
@@ -61,14 +67,14 @@ export function MonitoringSetup({ data, onBack, onBegin }: { data: FarmData; onB
           <label className="monitor-check-row"><input type="checkbox" checked={inspected} onChange={event => setInspected(event.target.checked)}/><ShieldCheck size={19}/><span className="monitor-check-name">Drone physically inspected</span><span className={`monitor-check-status ${inspected ? "is-ready" : ""}`}>{inspected ? "Confirmed" : "Pending"}</span></label>
           {checks.map(({ label, icon: Icon, status, detail }) => <div className="monitor-check-row monitor-auto-check" key={label}><span className="monitor-auto-placeholder" aria-hidden="true">{status === "connected" ? <Check size={16}/> : ""}</span><Icon size={19}/><div className="monitor-check-name"><span>{label}</span>{detail && <small>{detail}</small>}</div><span className={`monitor-check-status ${status === "connected" ? "is-ready" : status === "unavailable" ? "is-unavailable" : ""}`}>{status === "checking" ? "Checking" : status === "connected" ? "Connected" : "Unavailable"}</span></div>)}
         </div>
-        {!readinessComplete && <p className="monitor-readiness-note">Some connection checks cannot be verified. You can open the camera to inspect the feed, but do not fly until you have verified the equipment separately.</p>}
+        {!readinessComplete && blockedReasons.length > 0 && <div className="monitor-blocked"><strong>Cannot start monitoring yet.</strong><ul>{blockedReasons.map(r => <li key={r}>{r}</li>)}</ul></div>}
         <div className="monitor-actions"><button type="button" className="monitor-previous" onClick={() => setStep(1)}><ArrowLeft size={18}/>Back</button><button type="button" className="monitor-next" disabled={!operator || !inspected} onClick={() => setStep(3)}>Review setup <ArrowRight size={18}/></button></div>
       </section>}
       {step === 3 && <section className="monitor-section monitor-begin" aria-labelledby="monitor-begin-title"><div className="monitor-step-heading"><span className="monitor-step-number">3</span><div><h2 id="monitor-begin-title">Begin monitoring</h2><p>Selected for this setup</p></div></div>
         <dl className="monitor-selection"><div><dt>Field</dt><dd>{fieldName || "Not selected"}</dd></div><div><dt>Crop</dt><dd>{cropName || "Not selected"}</dd></div></dl>
-        {!readinessComplete && <p className="monitor-readiness-note">Camera, GPS, or drone readiness could not be verified. Opening the live view does not authorize a flight; check equipment separately.</p>}
+        {!readinessComplete && <div className="monitor-blocked"><strong>Cannot start monitoring yet.</strong><ul>{blockedReasons.map(r => <li key={r}>{r}</li>)}</ul></div>}
         <p className="monitor-readiness-note">While the live view is open, a detected frame is saved at most every 30 seconds. A connected camera and model are required.</p>
-        <div className="monitor-actions"><button type="button" className="monitor-previous" onClick={() => setStep(2)} disabled={starting}><ArrowLeft size={18}/>Back to readiness</button><button type="button" className="monitor-next" disabled={starting || !areaComplete || !operator || !inspected} onClick={() => { if (!crop) return; setStarting(true); void onBegin(farmId, crop).finally(() => setStarting(false)); }}>{starting ? "Opening…" : "Open live camera"} <ArrowRight size={19}/></button></div>
+        <div className="monitor-actions"><button type="button" className="monitor-previous" onClick={() => setStep(2)} disabled={starting}><ArrowLeft size={18}/>Back to readiness</button><button type="button" className="monitor-next" disabled={starting || !areaComplete || !operator || !inspected || camera !== "connected" || gps !== "available"} onClick={() => { if (!crop) return; setStarting(true); void onBegin(farmId, crop).finally(() => setStarting(false)); }}>{starting ? "Opening…" : "Open live camera"} <ArrowRight size={19}/></button></div>
       </section>}
     </div>
   </div>;
