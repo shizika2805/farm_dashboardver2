@@ -99,7 +99,7 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
           ? [firstGps.latitude!, firstGps.longitude!]
           : [14.1674, 121.2434];
 
-        const map = L.map(mapContainerRef.current, { zoomControl: true }).setView(center, 17);
+        const map = L.map(mapContainerRef.current, { zoomControl: true, zoomAnimation: false, fadeAnimation: false }).setView(center, 17);
         const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 19,
@@ -141,9 +141,9 @@ export function FieldTrackerScreen({ data, onSelectFarm, focusedScanId, onClearF
       });
 
       if (selectedScan && selectedScan.latitude !== null && selectedScan.longitude !== null) {
-        map.setView([selectedScan.latitude, selectedScan.longitude], 18);
+        map.setView([selectedScan.latitude, selectedScan.longitude], 18, { animate: false });
       } else if (bounds.length > 0) {
-        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 18 });
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 18, animate: false });
       }
     }
 
