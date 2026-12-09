@@ -1,4 +1,4 @@
-import { Bell, ChartNoAxesCombined, Clock, LayoutDashboard, MapPin, Settings, Sprout, Video, type LucideIcon } from "lucide-react";
+import { Bell, ChartNoAxesCombined, Clock, LayoutDashboard, Map, MapPin, Settings, Sprout, Video, type LucideIcon } from "lucide-react";
 import type { Page } from "@/lib/types";
 
 export const NAV: { id: Page; label: string; short: string; icon: LucideIcon }[] = [
@@ -8,6 +8,7 @@ export const NAV: { id: Page; label: string; short: string; icon: LucideIcon }[]
   { id: "health", label: "Crop health", short: "Health", icon: Sprout },
   { id: "history", label: "Monitoring History", short: "History", icon: ChartNoAxesCombined },
   { id: "follow-ups", label: "Reminder", short: "Reminder", icon: Clock },
+  { id: "farms", label: "My Farms", short: "Farms", icon: Map },
   { id: "settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 export const HEAD: Record<Page, [string, string]> = {
@@ -19,4 +20,5 @@ export const HEAD: Record<Page, [string, string]> = {
   history: ["Monitoring History", "Past crop scans and monitoring records."],
   "follow-ups": ["Reminder", "Track and schedule follow-up visits for areas needing re-check."],
   settings: ["Settings", "Your account, password security, and help."],
+  farms: ["My Farms", "Register and manage your farms and fields."],
 };

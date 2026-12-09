@@ -51,6 +51,15 @@ export const settings = pgTable("farm_settings", {
   notifications: boolean("notifications").default(true).notNull(),
   deviceTokenHash: text("device_token_hash").unique(),
 });
+export const fields = pgTable("fields", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  farmId: uuid("farm_id").references(() => farms.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull(),
+  cropType: text("crop_type"),
+  boundary: jsonb("boundary").$type<[number, number][]>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, table => [index("fields_farm_idx").on(table.farmId)]);
+
 export const captures = pgTable("farm_captures", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),

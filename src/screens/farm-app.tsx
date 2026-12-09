@@ -18,6 +18,7 @@ import { LiveScreen } from "./live-screen";
 import { HealthScreen } from "./health-screen";
 import { FieldTrackerScreen } from "./field-tracker-screen";
 import { FollowUpsScreen } from "./follow-ups-screen";
+import { MyFarmsScreen } from "./my-farms-screen";
 import { HistoryView } from "./history-view";
 import { SettingsView } from "./settings-view";
 
@@ -223,6 +224,8 @@ export default function FarmApp() {
                 }}
               />
             )}
+
+            {page === "farms" && <MyFarmsScreen data={data} language={language}/>}
 
             {page === "settings" && <SettingsView data={data} refresh={refresh} toast={toast} dark={dark} setDark={setDark} onLogout={() => setLogoutOpen(true)} language={language}/>}
           </div>
