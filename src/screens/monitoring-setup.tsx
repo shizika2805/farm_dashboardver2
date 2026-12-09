@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Camera, Check, MapPin, Radio, RefreshCw, ShieldCheck, Sprout, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, MapPin, RefreshCw, ShieldCheck, Sprout, UserRound } from "lucide-react";
 import { useMonitoringChecks } from "@/data/use-monitoring-checks";
 import { CROPS, type Crop, type FarmData } from "@/lib/types";
 
