@@ -4,6 +4,7 @@ import { CalendarDays, Check, LoaderCircle, LogOut, Moon, RefreshCw, Sun, Triang
 import { DAY, dateKey, filteredScans, forecastSummary } from "@/lib/analytics";
 import { CROPS, STATUS_LABELS, cropName, type CropFilter, type Page, type Scan } from "@/lib/types";
 import { adviceFor } from "@/lib/advice";
+import { ScanDetail } from "@/components/scan-detail";
 import { Brand, Modal } from "@/components/ui";
 import { PredictionAlert } from "@/components/prediction-alert";
 import { useFarmData } from "@/data/use-farm-data";
@@ -30,6 +31,7 @@ export default function FarmApp() {
   const [finding, setFinding] = useState<Scan | null>(null);
   const [focusedScanId, setFocusedScanId] = useState<string | null>(null);
   const [trackField, setTrackField] = useState(false);
+  const [autoCapture, setAutoCapture] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [startDate, setStartDate] = useState(() => dateKey(new Date(Date.now() + DAY)));
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,6 +79,7 @@ export default function FarmApp() {
     try { localStorage.setItem("look-updrone-theme", value ? "dark" : "light"); } catch { /* theme still applies for this session if storage is unavailable */ }
   }
   function navigate(next: Page) {
+    if (next !== "live") setAutoCapture(false);
     setPage(next);
     window.history.pushState({}, "", next === "dashboard" ? "/" : `/?view=${next}`);
     window.scrollTo({ top: 0 });
@@ -90,6 +93,26 @@ export default function FarmApp() {
       const response = await fetch("/api/farm", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selectedCrop: next }) });
       if (!response.ok) throw new Error((await response.json()).error);
     } catch (e) { apply(previous); toast(e instanceof Error && e.message ? e.message : "Could not change the crop.", true); }
+  }
+  async function beginMonitoring(farmId: string, crop: Exclude<CropFilter, "all">) {
+    try {
+      for (const [url, body] of [["/api/farms", { farmId }], ["/api/farm", { selectedCrop: crop }]] as const) {
+        const response = await fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Could not save monitoring settings.");
+      }
+      const response = await fetch("/api/farm", { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load the selected field.");
+      const updated = await response.json();
+      if (updated.user.farmId !== farmId || updated.settings.selectedCrop !== crop) throw new Error("The selected field or crop could not be confirmed.");
+      setData(updated);
+      setAutoCapture(true);
+      navigate("live");
+      return true;
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not open monitoring.", true);
+      void refresh();
+      return false;
+    }
   }
   async function signOut() {
     try {
@@ -159,11 +182,11 @@ export default function FarmApp() {
 
             {page === "dashboard" && <DashboardScreen data={data} navigate={navigate} onStartMonitoring={() => navigate("monitor")} onTrackField={() => { setTrackField(true); navigate("live"); }} onSelect={setFinding} clock={clock}/>}
 
-            {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")}/>}
+            {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")} onBegin={beginMonitoring}/>}
 
             {page === "tracker" && <FieldTrackerScreen data={data} focusedScanId={focusedScanId} onClearFocus={() => setFocusedScanId(null)} onSelectFarm={async farmId => { await fetch("/api/farms", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ farmId }) }); void refresh(); }}/>}
 
-            {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast}/>}
+            {page === "live" && <LiveScreen data={data} changeCrop={changeCrop} refresh={refresh} toast={toast} autoCapture={autoCapture}/>}
 
             {page === "health" && <HealthScreen data={data}/>}
 

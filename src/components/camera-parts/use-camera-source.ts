@@ -10,6 +10,7 @@ const SIZE = { width: { ideal: 1280 }, height: { ideal: 720 } };
 interface Options {
   streamUrl: FarmData["settings"]["streamUrl"];
   compact: boolean;
+  autoStart?: boolean;
   toast: Toast;
   recorderRef: RefObject<MediaRecorder | null>;
   resetSave: () => void;
@@ -18,7 +19,7 @@ interface Options {
 }
 
 // Starts and stops the camera: this device's camera or the Raspberry Pi stream.
-export function useCameraSource({ streamUrl, compact, toast, recorderRef, resetSave, setBoxes, setModelNote }: Options) {
+export function useCameraSource({ streamUrl, compact, autoStart = false, toast, recorderRef, resetSave, setBoxes, setModelNote }: Options) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -114,8 +115,8 @@ export function useCameraSource({ streamUrl, compact, toast, recorderRef, resetS
     const saved = recall("look-updrone-camera");
     // The live view page opens straight into the camera. Elsewhere it resumes only if it was on.
     // It stays off after the farmer presses Turn off.
-    if (piAuto && recall("look-updrone-pi-off") !== "1") { setReady(false); setMode("pi"); }
-    else if (saved === "device" || (saved === null && !compact)) void startDevice();
+    if (piAuto && (autoStart || recall("look-updrone-pi-off") !== "1")) { setReady(false); setMode("pi"); }
+    else if (saved === "device" || (autoStart && saved !== "pi") || (saved === null && !compact)) void startDevice();
     else if (saved === "pi" && streamUrl) setMode("pi");
     return () => {
       alive.current = false;

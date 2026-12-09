@@ -17,3 +17,13 @@
 .monitor-inputs,.monitor-selection{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:700px){.monitor-inputs,.monitor-selection{grid-template-columns:1fr}.monitor-progress{padding:14px 16px}.monitor-progress-labels{font-size:11px;gap:5px}}
 @media(prefers-reduced-motion:reduce){.monitor-progress-track>span{transition:none}}
+
+/* One focused setup window at a time. */
+.monitor-progress-labels .is-current{color:var(--green);font-weight:800}
+.monitor-content .monitor-section{min-height:260px}
+.monitor-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:28px 0 0 46px;padding-top:20px;border-top:1px solid var(--line)}
+.monitor-action-hint,.monitor-readiness-note{font-size:13px;line-height:1.5;color:var(--muted)}
+.monitor-readiness-note{margin:20px 0 0 46px}
+.monitor-next,.monitor-previous{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border-radius:10px;font-size:14px;font-weight:700}
+.monitor-next{background:#356b45;color:#fff}.monitor-next:disabled{background:#9baaa0;color:#fff;cursor:not-allowed}.monitor-previous{border:1px solid var(--line);color:var(--green)}
+@media(max-width:700px){.monitor-actions{margin-left:0;flex-wrap:wrap}.monitor-readiness-note{margin-left:0}.monitor-action-hint{width:100%}.monitor-next{flex:1}.monitor-previous{flex:1}}

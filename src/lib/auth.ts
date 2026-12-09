@@ -27,8 +27,8 @@ export async function getUser() {
     if (row?.user) return row.user;
   }
   // Only the explicitly configured local preview may use a demo user without a cookie.
-  // Production and normal Raspberry Pi development still require a session.
-  const previewId = process.env.NODE_ENV === "development" ? process.env.ARENA_PREVIEW_DEMO_ID : undefined;
+  // Normal deployments require a session; the production preview must explicitly opt in.
+  const previewId = process.env.NODE_ENV === "development" || process.env.ARENA_PREVIEW_ALLOW_DEMO === "1" ? process.env.ARENA_PREVIEW_DEMO_ID : undefined;
   if (!previewId || !/^[0-9a-f-]{36}$/i.test(previewId)) return null;
   const [demo] = await db.select().from(users).where(and(eq(users.id, previewId), eq(users.isDemo, true))).limit(1);
   return demo || null;

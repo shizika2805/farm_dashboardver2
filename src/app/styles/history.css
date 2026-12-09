@@ -84,3 +84,10 @@
 .media-preview{border-radius:12px;overflow:hidden;background:#0b1510}
 .media-preview img,.media-preview video{width:100%;max-height:65vh;object-fit:contain}
 
+
+/* Scan evidence and its context are presented together. */
+.scan-detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.scan-detail-image{border-radius:14px;overflow:hidden;background:var(--soft);min-height:200px;display:grid;place-items:center;color:var(--muted);text-align:center;padding:8px}
+.scan-detail-image img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;border-radius:9px}
+.scan-detail-info{display:grid;gap:14px;font-size:14px;line-height:1.5}.scan-detail-info section{border-bottom:1px solid var(--line);padding-bottom:12px}.scan-detail-info h3{font-size:13px;color:var(--green);font-weight:750;margin-bottom:4px}.scan-detail-info ul{list-style:disc;padding-left:20px}.scan-detail-info li+li{margin-top:4px}.scan-detail-date,.scan-detail-muted,.scan-detail-info small{color:var(--muted);font-size:12px}.scan-detail-references a{color:var(--green);text-decoration:underline}
+@media(max-width:700px){.scan-detail-layout{grid-template-columns:1fr}.scan-detail-image{min-height:140px}.scan-detail-image img{max-height:280px}}

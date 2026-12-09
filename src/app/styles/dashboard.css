@@ -31,4 +31,3 @@
 .dash-farm-selector{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dash-farm-label select{max-width:230px;min-height:44px;padding:0 30px 0 12px;border:1px solid #c8dcc5;border-radius:9px;background:#fff;color:#356b45;font-size:14px;letter-spacing:0;font-weight:700}.dash-add-farm{display:inline-flex;align-items:center;min-height:44px;padding:0 9px;color:#356b45;font-size:13px;font-weight:700}.dash-add-farm:hover{text-decoration:underline}.dash-farm-error{color:#8a4933;font-size:13px}.dash-farm-selector .dash-farm-label{font-size:11px}:root[data-theme=dark] .dash-add-farm{color:#c5e5c3}
 
 .dash-farm-help{flex-basis:100%;font-size:12px;line-height:1.4;color:#5c7762}:root[data-theme=dark] .dash-farm-help{color:#b8d2b8}
-
