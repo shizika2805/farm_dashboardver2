@@ -171,11 +171,6 @@ export function SettingsView({ data, language, refresh, toast, dark, setDark, on
               </form>
             </section>
 
-            <div className="form-actions" style={{ marginTop: 16 }}>
-              <button className="button button-danger" onClick={onLogout} style={{ width: "auto", padding: "10px 20px" }}>
-                <LogOut size={16}/> {language === "en" ? "Log out" : "Mag-log out"}
-              </button>
-            </div>
           </div>
         )}
 
