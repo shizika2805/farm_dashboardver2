@@ -21,7 +21,8 @@
 .brand strong span{color:#b9dc93}
 .brand small{display:block;font-size:10px;letter-spacing:.18em;margin-top:5px;color:#b8cdb9}
 .sidebar nav{display:flex;flex-direction:column;gap:4px;margin-top:30px}
-.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border-radius:12px;font-size:15px;color:#cfdccf}
+.nav-item{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border-radius:12px;font-size:15px;color:#cfdccf}
+.nav-badge{position:absolute;top:8px;right:10px;min-width:20px;height:20px;background:#dc2626;color:#fff;border-radius:10px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;z-index:50;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
 .nav-item.active{background:#dff0d2;color:#153a2a;font-weight:600}
 .nav-short{display:none}

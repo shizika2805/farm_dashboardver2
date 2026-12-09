@@ -127,6 +127,7 @@ export default function FarmApp() {
   const week = useMemo(() => (data ? filteredScans(data.scans, "all", 7) : []), [data]);
   const forecast = useMemo(() => (data ? forecastSummary(data.scans, startDate) : null), [data, startDate]);
   const findings = useMemo(() => CROPS.map(c => week.find(s => s.crop === c.id && s.status === "disease") || week.find(s => s.crop === c.id && s.status === "pest") || week.find(s => s.crop === c.id && s.status === "wilting")).filter((s): s is Scan => !!s), [week]);
+  const notificationCount = useMemo(() => data ? data.scans.filter(s => s.status === "wilting" || s.status === "disease" || s.status === "pest").length : 0, [data]);
 
   const hour = clock?.getHours() ?? 9;
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -144,6 +145,7 @@ export default function FarmApp() {
           {NAV.map(item => (
             <button key={item.id} className={`nav-item ${(page === item.id || (item.id === "monitor" && page === "live")) ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={(page === item.id || (item.id === "monitor" && page === "live")) ? "page" : undefined}>
               <item.icon size={21}/>
+              {item.id === "notifications" && notificationCount > 0 && <span className="nav-badge">{notificationCount}</span>}
               <span className="nav-long">{item.label}</span>
               <span className="nav-short">{item.short}</span>
             </button>
