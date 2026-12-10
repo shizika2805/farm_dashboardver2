@@ -3,16 +3,16 @@ export type DashboardLanguage = "en" | "fil";
 
 export const dashboardCopy = {
   en: {
-    dashboard: "Dashboard", overview: "Your farm overview", selectedFarm: "SELECTED FARM", singleFarm: "One farm is currently available",
-    morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", hero: "A closer look at your farm", heroText: "See your recent crop checks and decide what to check next.",
-    start: "Start monitoring", track: "Track field", actionNote: "Start monitoring opens the setup. Track field opens the map.",
-    period: "Monitoring period", days7: "Last 7 days", days30: "Last 30 days", days90: "Last 90 days", summary: "Monitoring summary", summaryText: "Based on recorded crop classifications",
-    sessions: "Monitoring sessions", observations: "Crop observations", attention: "Need attention", followups: "Follow-ups due", notAvailable: "Not available", notTracked: "Not tracked yet", recorded: "Recorded classifications", toInspect: "Wilting, pest or disease", followupNote: "Follow-ups are not tracked yet",
-    needsTitle: "What needs a closer look?", needsText: "recorded classifications may need a field check.", noNeeds: "No affected classifications recorded in this period.", noScans: "No crop observations recorded in this period.", review: "Review observations",
-    health: "Crop health overview", healthText: "Recorded classifications by crop", viewHealth: "View crop health", noCrop: "No classifications in this period", classifications: "classifications", dataNote: "Counts are recorded classifications, not unique plants. One plant may appear in more than one scan.",
-    recent: "Recent observations", recentText: "Latest recorded crop checks", viewHistory: "View history", crop: "Crop", condition: "Detected condition", date: "Date & time", status: "Review status", statusUnavailable: "Not tracked", noRecent: "No observations for this period.", firstCheck: "Start monitoring to record your first crop check.", selectObservation: "View observation details",
-    noDiagnosis: "No diagnosis recorded", checkPlant: "No diagnosis recorded", unknown: "Unclear", open: "View", loading: "Loading monitoring data…", error: "Could not load monitoring data. Check your connection and try again.", retry: "Try again", stale: "Showing the last available results; they may be out of date.",
-    system: "System status", checking: "Checking", unavailable: "Unavailable", connected: "Connected", notConfigured: "Not configured", configured: "Configured", database: "Database", model: "Detection model", camera: "Camera", drone: "Drone", noData: "No data", staleStatus: "Out of date", healthNote: "Check important findings in the field before taking action.", dashboardOnly: "Dashboard language", dashboardScope: "Dashboard only", noFarm: "No farm name",
+    dashboard: "Dashboard", overview: "Your Farm Overview", selectedFarm: "SELECTED FARM", singleFarm: "One farm is currently available",
+    morning: "Good Morning", afternoon: "Good Afternoon", evening: "Good Evening", hero: "A Closer Look At Your Farm", heroText: "See your recent crop checks and decide what to check next.",
+    start: "Start Monitoring", track: "Track Field", actionNote: "Start monitoring opens the setup. Track field opens the map.",
+    period: "Monitoring Period", days7: "Last 7 Days", days30: "Last 30 Days", days90: "Last 90 Days", summary: "Monitoring Summary", summaryText: "Based on recorded crop classifications",
+    sessions: "Monitoring Sessions", observations: "Crop Observations", attention: "Need Attention", followups: "Follow-Ups Due", notAvailable: "Not Available", notTracked: "Not Tracked Yet", recorded: "Recorded Classifications", toInspect: "Wilting, Pest Or Disease", followupNote: "Follow-ups are not tracked yet",
+    needsTitle: "What Needs A Closer Look?", needsText: "recorded classifications may need a field check.", noNeeds: "No affected classifications recorded in this period.", noScans: "No crop observations recorded in this period.", review: "Review Observations",
+    health: "Crop Health Overview", healthText: "Recorded classifications by crop", viewHealth: "View Crop Health", noCrop: "No classifications in this period", classifications: "classifications", dataNote: "Counts are recorded classifications, not unique plants. One plant may appear in more than one scan.",
+    recent: "Recent Observations", recentText: "Latest recorded crop checks", viewHistory: "View History", crop: "Crop", condition: "Detected Condition", date: "Date & Time", status: "Review Status", statusUnavailable: "Not Tracked", noRecent: "No observations for this period.", firstCheck: "Start monitoring to record your first crop check.", selectObservation: "View observation details",
+    noDiagnosis: "No Diagnosis Recorded", checkPlant: "No Diagnosis Recorded", unknown: "Unclear", open: "View", loading: "Loading monitoring data…", error: "Could not load monitoring data. Check your connection and try again.", retry: "Try again", stale: "Showing the last available results; they may be out of date.",
+    system: "System Status", checking: "Checking", unavailable: "Unavailable", connected: "Connected", notConfigured: "Not configured", configured: "Configured", database: "Database", model: "Detection Model", camera: "Camera", drone: "Drone", noData: "No Data", staleStatus: "Out Of Date", healthNote: "Check important findings in the field before taking action.", dashboardOnly: "Dashboard language", dashboardScope: "Dashboard only", noFarm: "No farm name",
   },
   fil: {
     dashboard: "Dashboard", overview: "Buod ng iyong sakahan", selectedFarm: "NAPILING SAKAHAN", singleFarm: "Isang sakahan pa lamang ang magagamit",
@@ -33,6 +33,6 @@ export const statusNames: Record<DashboardLanguage, Record<HealthStatus, string>
   fil: { healthy: "Malusog", wilting: "Nalalanta", pest: "Peste", disease: "Sakit", unknown: "Hindi tiyak" },
 };
 export const cropNames: Record<DashboardLanguage, Record<string, string>> = {
-  en: { tomato: "Tomato", chili: "Chili", "bitter-gourd": "Bitter gourd", unknown: "Unknown" },
+  en: { tomato: "Tomato", chili: "Chili", "bitter-gourd": "Bitter Gourd", unknown: "Unknown" },
   fil: { tomato: "Kamatis", chili: "Sili", "bitter-gourd": "Ampalaya", unknown: "Hindi tiyak" },
 };

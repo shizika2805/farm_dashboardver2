@@ -29,7 +29,7 @@ export interface Capture { id: string; type: "capture" | "recording"; isDemo: bo
 export interface Telemetry { battery: number | null; latitude: number | null; longitude: number | null; altitude: number | null; speed: number | null; detections: Detection[]; updatedAt: string }
 export interface FarmData { user: FarmUser; settings: FarmSettings; scans: Scan[]; captures: Capture[]; telemetry: Telemetry | null; modelConnected: boolean }
 export const CROPS: { id: Crop; name: string; local: string; color: string }[] = [
-  { id: "bitter-gourd", name: "Bitter gourd", local: "Ampalaya", color: "#29875c" },
+  { id: "bitter-gourd", name: "Bitter Gourd", local: "Ampalaya", color: "#29875c" },
   { id: "chili", name: "Chili", local: "Sili", color: "#e8ad55" },
   { id: "tomato", name: "Tomato", local: "Kamatis", color: "#9b8bc5" },
 ];

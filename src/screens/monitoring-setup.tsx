@@ -49,8 +49,8 @@ export function MonitoringSetup({ data, onBack, onBegin }: { data: FarmData; onB
     <div className="monitor-content">
       {step === 1 && <section className="monitor-section" aria-labelledby="monitor-area-title"><div className="monitor-step-heading"><span className="monitor-step-number">1</span><div><h2 id="monitor-area-title">Select monitoring area</h2><p>Choose one field and crop.</p></div></div>
         <div className="monitor-inputs">
-          <label>Field<select value={farmId} onChange={event => setFarmId(event.target.value)}><option value="">Select field</option>{farms.map(farm => <option key={farm.id} value={farm.id}>{farm.name}</option>)}</select></label>
-          <label>Crop type<select value={crop} onChange={event => setCrop(event.target.value as Crop | "")}><option value="">Select crop</option>{CROPS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label>Field<select value={farmId} onChange={event => setFarmId(event.target.value)}><option value="">Select Field</option>{farms.map(farm => <option key={farm.id} value={farm.id}>{farm.name}</option>)}</select></label>
+          <label>Crop type<select value={crop} onChange={event => setCrop(event.target.value as Crop | "")}><option value="">Select Crop</option>{CROPS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         </div>
         {farmError && <p className="monitor-error" role="alert">Could not load fields. Check your connection and reopen setup.</p>}
         <div className="monitor-actions"><span className="monitor-action-hint">Select a field and crop to continue.</span><button type="button" className="monitor-next" disabled={!areaComplete} onClick={() => setStep(2)}>Continue to readiness <ArrowRight size={18}/></button></div>
