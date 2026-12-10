@@ -21,3 +21,19 @@ export function dashboardTotals(groups: DashboardGroup[]) {
   }
   return { crops, observations, attention, otherCrops };
 }
+
+// Offline fallback uses the limited, last-loaded scan list and may be incomplete.
+export function summarizeCachedScans(scans: Scan[], days: number, now = Date.now()): DashboardSummary {
+  const rows = scans.filter(scan => {
+    const time = new Date(scan.capturedAt).getTime();
+    return time >= now - days * 86400000 && time <= now;
+  }).sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime() || b.id.localeCompare(a.id));
+  const groups = new Map<string, DashboardGroup>();
+  for (const scan of rows) {
+    const key = JSON.stringify([scan.crop, scan.status]);
+    const group = groups.get(key) || { crop: scan.crop, status: scan.status, count: 0 };
+    group.count += scan.count;
+    groups.set(key, group);
+  }
+  return { days, groups: [...groups.values()], recent: rows.slice(0, 5), checkedAt: new Date(now).toISOString() };
+}

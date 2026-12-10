@@ -70,7 +70,7 @@ async function removeLocalUpload(id: string) {
 }
 
 export async function syncLocalUploads(userId: string) {
-  if (!navigator.onLine || syncing.has(userId)) return { remaining: (await listLocalUploads(userId)).length, synced: 0 };
+  if (syncing.has(userId)) return { remaining: (await listLocalUploads(userId)).length, synced: 0 };
   syncing.add(userId);
   let synced = 0;
   try {

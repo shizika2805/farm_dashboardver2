@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { DashboardSummary } from "@/lib/dashboard";
+import { summarizeCachedScans, type DashboardSummary } from "@/lib/dashboard";
+import type { Scan } from "@/lib/types";
 
-export function useDashboardSummary(days: number, userId: string, farmId: string, updatedScans: unknown) {
+export function useDashboardSummary(days: number, userId: string, farmId: string, updatedScans: Scan[]) {
   const [result, setResult] = useState<{ key: string; data: DashboardSummary | null; error: boolean }>({ key: "", data: null, error: false });
   const [retryCount, setRetryCount] = useState(0);
   const key = `${userId}:${farmId}:${days}:${retryCount}`;
@@ -25,7 +26,7 @@ export function useDashboardSummary(days: number, userId: string, farmId: string
             if (restored.days === days && Array.isArray(restored.groups) && Array.isArray(restored.recent)) data = restored;
           }
         } catch { /* no usable cached summary */ }
-        setResult(previous => ({ key, data: data ?? (previous.key.startsWith(`${userId}:${farmId}:`) && previous.data?.days === days ? previous.data : null), error: true }));
+        setResult(previous => ({ key, data: data ?? (previous.key.startsWith(`${userId}:${farmId}:`) && previous.data?.days === days ? previous.data : summarizeCachedScans(updatedScans, days)), error: true }));
       }
     });
     return () => controller.abort();

@@ -17,7 +17,7 @@ export function usePendingUploads(userId: string | undefined, refresh: () => voi
       try {
         const local = await listLocalUploads(userId);
         if (active) setPendingUploads(local.length);
-        if (navigator.onLine && local.length) {
+        if (local.length) {
           const result = await syncLocalUploads(userId);
           if (!active) return;
           setPendingUploads(result.remaining);

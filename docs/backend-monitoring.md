@@ -14,3 +14,9 @@ The Next.js API routes and PostgreSQL database support the current monitoring sc
 Set `DATABASE_URL` and apply the existing schema with `npm run db:push` after reviewing schema changes and backing up production data. Set `MODEL_SERVER_URL` and optionally `MODEL_SERVER_TOKEN` to connect a real model; configure the camera and pair the physical device separately. The model URL being set does not prove that the service or camera is operational. Automatic capture requires the live view to be open, a visible detection, and a working camera/model connection; it is not a background job. Confirm the full workflow with real equipment before deployment.
 
 The in-memory detection rate limits are per application process, not distributed across instances. Image data is currently stored in PostgreSQL, so monitor database growth and backups.
+
+## Offline use
+
+After an initial HTTPS visit and sign-in, the browser stores the app shell and last loaded farm data for read-only access if the server is unreachable. Cached scan lists and summaries may be incomplete or stale. Evidence photos, login, settings changes and deletes require the server. The locally stored farm data can be visible to someone with access to the same browser profile; log out to clear it. Do not clear site data while uploads are pending.
+
+No internet is needed for live work only when the dashboard server, PostgreSQL, model and camera remain reachable on the local network. Cached app access alone cannot run the model or capture detections. Basemap tiles need internet or an available local tile server; a coordinate marker is not a substitute for map coverage. See the local-network setup in `GUIDE.md`.

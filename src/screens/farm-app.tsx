@@ -48,7 +48,12 @@ export default function FarmApp() {
     window.addEventListener("focus", syncOnFocus);
     document.addEventListener("visibilitychange", syncWhenVisible);
     const isDevPreview = process.env.NODE_ENV === "development" && (window.location.hostname.endsWith(".e2b.app") || window.location.hostname.endsWith(".arena.site"));
-    if ("serviceWorker" in navigator && !isDevPreview) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    // Map tiles still require a reachable tile server or internet.
+    const warmMap = () => { if (navigator.serviceWorker.controller) void import("leaflet").catch(() => {}); };
+    if ("serviceWorker" in navigator && !isDevPreview) {
+      navigator.serviceWorker.addEventListener("controllerchange", warmMap);
+      void navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(warmMap).catch(() => {});
+    }
     void refresh();
     const interval = setInterval(() => void refresh(), 15000);
     setDarkState(localStorage.getItem("look-updrone-theme") === "dark");
@@ -59,7 +64,7 @@ export default function FarmApp() {
     };
     syncPage();
     window.addEventListener("popstate", syncPage);
-    return () => { clearInterval(interval); window.removeEventListener("popstate", syncPage); window.removeEventListener("online", onlineAgain); window.removeEventListener("offline", offlineNow); window.removeEventListener("focus", syncOnFocus); document.removeEventListener("visibilitychange", syncWhenVisible); if (toastTimer.current) clearTimeout(toastTimer.current); };
+    return () => { if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("controllerchange", warmMap); clearInterval(interval); window.removeEventListener("popstate", syncPage); window.removeEventListener("online", onlineAgain); window.removeEventListener("offline", offlineNow); window.removeEventListener("focus", syncOnFocus); document.removeEventListener("visibilitychange", syncWhenVisible); if (toastTimer.current) clearTimeout(toastTimer.current); };
   }, [refresh]);
 
   const pendingUploads = usePendingUploads(data?.user.id, refresh, toast);
@@ -157,7 +162,7 @@ export default function FarmApp() {
           </div>
         </header>}
 
-        {(!online || pendingUploads > 0) && <div className="offline-banner" role="status">{!online ? <WifiOff size={18}/> : <RefreshCw size={18}/>}<span><strong>{!online ? "You’re offline." : `${pendingUploads} item${pendingUploads === 1 ? "" : "s"} waiting to upload or retry.`}</strong> {!online ? "Saved photos stay on this device and sync when the connection returns. Live detection is unavailable." : "Keep this browser profile open or available until upload and classification retries finish."}</span></div>}
+        {(!online || pendingUploads > 0) && <div className="offline-banner" role="status">{!online ? <WifiOff size={18}/> : <RefreshCw size={18}/>}<span><strong>{!online ? "You’re offline." : `${pendingUploads} item${pendingUploads === 1 ? "" : "s"} waiting to upload or retry.`}</strong> {!online ? "Showing saved data when available. Live detection needs a reachable camera and model; queued photos sync when the server is reachable." : "Keep this browser profile open or available until upload and classification retries finish."}</span></div>}
 
         {error && <div className="error-banner" style={{ marginBottom: 16 }}><TriangleAlert size={18}/><span>{error}{data ? " Showing the last loaded data." : ""}</span><button className="button button-compact" onClick={() => void refresh()}><RefreshCw size={15}/>Try again</button></div>}
 
