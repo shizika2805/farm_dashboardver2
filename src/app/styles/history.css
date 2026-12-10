@@ -39,9 +39,6 @@
 .calendar-grid button:hover:not(:disabled){background:var(--soft)}
 .calendar-grid button.selected{background:var(--primary);color:var(--on-primary);font-weight:700}
 .calendar-grid button:disabled{opacity:.3}
-.prediction-window{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px;border-radius:12px;background:var(--soft);color:var(--green)}
-.prediction-window strong{display:block;font-size:14px}
-.prediction-window small{font-size:13px;color:var(--muted)}
 .line-keys{display:flex;flex-direction:column;gap:8px;margin-top:16px;font-size:13px;color:var(--muted)}
 .line-keys span{display:flex;align-items:center;gap:8px}
 .line-keys i{width:24px;border-top:2px solid var(--green)}
@@ -91,3 +88,5 @@
 .scan-detail-image img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;border-radius:9px}
 .scan-detail-info{display:grid;gap:14px;font-size:14px;line-height:1.5}.scan-detail-info section{border-bottom:1px solid var(--line);padding-bottom:12px}.scan-detail-info h3{font-size:13px;color:var(--green);font-weight:750;margin-bottom:4px}.scan-detail-info ul{list-style:disc;padding-left:20px}.scan-detail-info li+li{margin-top:4px}.scan-detail-date,.scan-detail-muted,.scan-detail-info small{color:var(--muted);font-size:12px}.scan-detail-references a{color:var(--green);text-decoration:underline}
 @media(max-width:700px){.scan-detail-layout{grid-template-columns:1fr}.scan-detail-image{min-height:140px}.scan-detail-image img{max-height:280px}}
+.field-report-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media print{.field-report-actions{display:none}}

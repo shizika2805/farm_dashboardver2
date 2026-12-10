@@ -11,7 +11,7 @@ export function paint(ctx: CanvasRenderingContext2D, w: number, h: number, detec
     const labelName = (d.disease || "").toLowerCase();
 
     // Show both whole-leaf detections and localized damage detections.
-    // Keep the confidence check to reduce weak predictions.
+    // Keep the confidence check to reduce uncertain detections.
     if (d.confidence < 45) continue;
 
     const knownLeafOrDamage =

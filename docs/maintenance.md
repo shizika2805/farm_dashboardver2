@@ -11,8 +11,8 @@
 | YOLO service | `ml/serve.py` | Loads `MODEL_PATH`, applies leaf checks and confidence thresholds, and returns normalized boxes. |
 | TFLite service | `ml/serve_classifiers.py`, `ml/pipeline.py` | Loads crop models from `ml/models/labels_map.json`; abstains when class scores are too close. |
 | GPS and device link | `hardware/gps_sender.py`, `/api/device` | Sends GPS to the server and stores telemetry and device scan records. |
-| Dashboard and trends | `src/components/`, `src/lib/analytics.ts` | Summarizes crop scans, displays history and computes the short-term trend estimate. |
-| Database | `src/db/schema.ts` | Defines accounts, settings, scans, captures, training images, telemetry and saved forecast snapshots. |
+| Dashboard and history | `src/components/`, `src/lib/analytics.ts` | Summarizes crop scans and displays history. |
+| Database | `src/db/schema.ts` | Defines accounts, settings, scans, captures, training images, and telemetry. |
 
 ## API contracts
 
@@ -22,7 +22,6 @@
 | `/api/captures` | `GET`, `POST`, `DELETE` | Serves, saves and deletes the signed-in user's media. `/api/farm` supplies the media list; `clientId` makes retried uploads idempotent. |
 | `/api/device` | `GET`, `POST` | Reads latest telemetry or accepts a bearer-token protected Pi update. Device scans and telemetry are written in one transaction. |
 | `/api/farm` | `GET`, `PATCH` | Loads the authenticated farm data and updates account/farm settings. |
-| `/api/predictions` | `GET`, `POST` | Reads saved forecast snapshots or stores the current 7-day estimates from historical scans. Demo data is never persisted as a real forecast. |
 | `/api/health` | `GET` | Reports database, model server, Pi camera stream and drone telemetry status without returning credentials or service URLs. |
 
 All user data APIs use the existing session checks. The device write route uses the per-farm device token. Do not remove or rename a route without checking its dashboard, device and deployment callers.
@@ -35,7 +34,6 @@ All user data APIs use the existing session checks. The device write route uses 
 - `farm_captures`: JPEG/PNG/WebM evidence. Retry IDs prevent duplicate media; `scans_saved` marks whether a requested observation's classified rows were committed.
 - `dataset_images`: user-labeled training images and splits.
 - `drone_telemetry`: latest device battery, GPS, speed, altitude and detections.
-- `crop_prediction_snapshots`: daily issued estimate per crop and target date, including sample coverage and model version. Later scans are compared with these stored estimates in History.
 
 After schema changes, review the Drizzle diff and apply it to the intended database with `npm run db:push`. Back up first. Do not point this command at production until the resulting change has been reviewed.
 
@@ -45,7 +43,6 @@ After schema changes, review the Drizzle diff and apply it to the intended datab
 - YOLO uses `MODEL_PATH`, `MIN_CONF`, `SELECTED_MIN_CONF`, and `MODEL_IMGSZ`.
 - TFLite model and label paths are declared in `ml/models/labels_map.json`; `CLASS_MIN_MARGIN` controls the uncertainty margin in percentage points.
 - Run `python ml/evaluate.py <held-out-testset> [confidence]` for YOLO and `python ml/evaluate_classifiers.py <held-out-testset>` for TFLite on labeled photos from plants/days excluded from training. Include a `negative/` folder for false-positive rate.
-- Export scan history and run `python ml/evaluate_forecast.py <exported-scan-report.csv>` to compare historical 7-day estimates with later scanned outcomes. Missing scan days and unknown classifications are excluded.
 - Do not describe a threshold adjustment as an accuracy improvement until held-out measurements support it. Keep model weights, label maps and their evaluation reports versioned together.
 
 ## Offline storage, synchronization and recovery
@@ -70,7 +67,7 @@ Example daily cron entry (set `DATABASE_URL` through a protected environment fil
 - History supports search plus crop, classification and date filters. Opening a linked scan shows its saved image when that evidence is still available.
 - Server API, model and camera failures emit structured diagnostic events with component names and safe error categories. Logs deliberately omit credentials, images and raw service URLs.
 - `npm run typecheck` checks the dashboard and API types.
-- `npm run test:unit` runs pipeline uncertainty, forecast evaluation and dashboard analytics unit tests.
+- `npm run test:unit` runs pipeline uncertainty and dashboard analytics unit tests.
 - With the app running, `TEST_BASE_URL=http://localhost:3000 npm run test:smoke` checks the login page and component-health API. Full camera and drone tests still require the actual camera, model, database and Pi.
 
 ### Hardware acceptance matrix
