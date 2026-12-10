@@ -27,7 +27,6 @@ export default function FarmApp() {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [finding, setFinding] = useState<Scan | null>(null);
   const [mapScanId, setMapScanId] = useState<string | null>(null);
-  const [trackField, setTrackField] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -72,7 +71,6 @@ export default function FarmApp() {
 
   useEffect(() => { setClock(new Date()); const interval = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(interval); }, []);
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; }, [dark]);
-  useEffect(() => { if (page === "live" && trackField) { document.getElementById("field-map")?.scrollIntoView({ behavior: "smooth", block: "start" }); setTrackField(false); } }, [page, trackField]);
 
   function setDark(value: boolean) {
     setDarkState(value);
@@ -80,6 +78,7 @@ export default function FarmApp() {
     try { localStorage.setItem("look-updrone-theme", value ? "dark" : "light"); } catch { /* theme still applies for this session if storage is unavailable */ }
   }
   function navigate(next: Page) {
+    setMapScanId(null);
     setPage(next);
     window.history.pushState({}, "", next === "dashboard" ? "/" : `/?view=${next}`);
     window.scrollTo({ top: 0 });
@@ -172,7 +171,7 @@ export default function FarmApp() {
           <div className="stack">
             {data.user.isDemo && page !== "settings" && <div className="notice"><span>You are looking at a demo farm with sample data.</span><a href="/login?mode=register">Create your own account</a></div>}
 
-            {page === "dashboard" && <DashboardScreen data={data} navigate={navigate} onStartMonitoring={() => navigate("monitor")} onTrackField={() => { setTrackField(true); navigate("live"); }} onSelect={setFinding} clock={clock}/>}
+            {page === "dashboard" && <DashboardScreen data={data} navigate={navigate} onStartMonitoring={() => navigate("monitor")} onTrackField={() => navigate("field-map")} onSelect={setFinding} clock={clock}/>}
 
             {page === "monitor" && <MonitoringSetup data={data} onBack={() => navigate("dashboard")} onBegin={beginMonitoring}/>}
 
@@ -180,7 +179,7 @@ export default function FarmApp() {
 
             {page === "health" && <HealthScreen data={data}/>}
 
-            {page === "field-map" && <FieldMapScreen data={data} scan={data.scans.find(scan => scan.id === mapScanId)} onBack={() => navigate("history")}/>}
+            {page === "field-map" && <FieldMapScreen data={data} scanId={mapScanId} scan={data.scans.find(scan => scan.id === mapScanId)} onBack={() => navigate("history")}/>}
 
             {page === "history" && (
               <>

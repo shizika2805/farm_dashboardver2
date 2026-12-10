@@ -7,6 +7,7 @@ A Next.js + PostgreSQL (Drizzle) app with a simple, large-type interface in ligh
 - **Log in / Create account** — farm name (username), full name, password. A demo farm is available without an account.
 - **Dashboard** — farm overview, recent observations, crop health, and system status.
 - **Drone live view** — live camera detection, timed automatic observation captures, GPS map, and drone battery.
+- **Track Field** — field map, scan locations and available drone GPS.
 - **Crop health** — one card per crop with observed health summaries.
 - **Monitoring history** — printable farm monitoring report, scan table, and saved captures.
 - **Settings** — account, camera and model connection, help centre, log out.

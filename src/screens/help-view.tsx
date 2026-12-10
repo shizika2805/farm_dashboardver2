@@ -7,7 +7,7 @@ const GROUPS: { title: string; items: Qa[] }[] = [
     items: [
       { q: "How do I start monitoring?", a: "Choose Start Monitoring. First select a field and crop. Next confirm that the operator is present and the drone has been physically inspected. Finally review your selection and open the live camera. The three steps appear one at a time." },
       { q: "What do the readiness checks mean?", a: "The app checks for a working Raspberry Pi camera stream. GPS fix and direct drone connection cannot currently be verified by the app, even if coordinates are received. You can open the camera after confirming the two manual checks, but check the equipment and flight safety separately before flying." },
-      { q: "What does each page show?", a: "Dashboard shows a farm summary and recent observations. Start Monitoring opens the setup and live view. Crop Health summarizes recorded classifications by crop. Monitoring History contains the report, scan records and saved captures. Settings contains your account and Help Centre." },
+      { q: "What does each page show?", a: "Dashboard shows a farm summary and recent observations. Start Monitoring opens the setup and live view. Track Field opens the field map. Crop Health summarizes recorded classifications by crop. Monitoring History contains the report, scan records and saved captures. Settings contains your account and Help Centre." },
       { q: "Is the demo farm real?", a: "No. The demo uses sample scan history to show how the app works. Create an account to keep your own farm data." },
     ],
   },
@@ -36,7 +36,7 @@ const GROUPS: { title: string; items: Qa[] }[] = [
     title: "Monitoring History And Field Map",
     items: [
       { q: "How do I review a scan?", a: "Open Monitoring History and select a row in Scan History. Scan Details shows the image if one was saved and is available, the finding, possible causes, confidence, coordinates when available, recommendations and references." },
-      { q: "How do I see where a crop was found?", a: "In Scan Details, select the coordinates under Field Tracker to open the map at that scan's location. If no coordinates were saved, the location is unavailable. The field map is also available in the live view." },
+      { q: "How do I see where a crop was found?", a: "In Scan Details, select the coordinates under Field Tracker to open the map at that scan's location. If no coordinates were saved, the location is unavailable. Open Track Field from the navigation to see the field map without starting the camera. The map is also available in the live view." },
       { q: "How reliable is the location?", a: "A camera observation uses recent coordinates reported by the farm's drone when available; it does not use the phone's location. The app cannot verify GPS fix time or accuracy, so the point is an approximate reported location, not proof of the exact plant position." },
       { q: "Where are saved photos?", a: "Open Monitoring History and choose Saved Captures. Select a photo to view, download or delete it. Older scans or device-reported results may not have a linked image." },
       { q: "How do I search, export or delete records?", a: "In Scan History, use the search, crop, classification and date filters. Export CSV downloads the matching records. Use a row's delete button or select records and confirm deletion. Deletion cannot be undone." },
