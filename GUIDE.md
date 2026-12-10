@@ -266,6 +266,6 @@ When an image or recording cannot reach the app server, the browser stores it in
 
 ### System status
 
-Open **Settings → System status** to check database, model server, Raspberry Pi stream and drone heartbeat. The drone link becomes stale after 45 seconds without telemetry. On the Pi, `gps_sender.py` prints GPS fix and transmission state, retries failed posts with a bounded backoff, and prints when the link recovers.
+A system manager can inspect the `/api/health` endpoint for database, model server, Raspberry Pi stream and drone heartbeat status. The drone link becomes stale after 45 seconds without telemetry. On the Pi, `gps_sender.py` prints GPS fix and transmission state, retries failed posts with a bounded backoff, and prints when the link recovers.
 
 For API contracts, database tables, model replacement, tests and version-control guidance, see [docs/maintenance.md](docs/maintenance.md).

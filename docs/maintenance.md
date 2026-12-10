@@ -62,7 +62,7 @@ Example daily cron entry (set `DATABASE_URL` through a protected environment fil
 
 ## Diagnostics and testing
 
-- Settings → System status checks the database, configured model server, configured Pi stream and drone heartbeat.
+- The `/api/health` endpoint reports the database, configured model server, configured Pi stream and drone heartbeat for system diagnostics.
 - Browser-held photos show a pending sync count. The live view reports camera/model errors; the Pi sender reports GPS fix and data link errors.
 - History supports search plus crop, classification and date filters. Opening a linked scan shows its saved image when that evidence is still available.
 - Server API, model and camera failures emit structured diagnostic events with component names and safe error categories. Logs deliberately omit credentials, images and raw service URLs.

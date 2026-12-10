@@ -57,7 +57,7 @@ const GROUPS: { title: string; items: Qa[] }[] = [
     items: [
       { q: "The page does not open.", a: "Check that the Raspberry Pi is turned on and that your phone or laptop is on the same network. Then refresh the page. If it still does not open, ask the person who manages this system to check that the dashboard is running on the Pi." },
       { q: "Detection is off or says it is not available.", a: "The note under the live view tells you why. The model may not be connected or may not be answering. Automatic capture requires a working camera and model. Ask the system manager to check them." },
-      { q: "Who do I ask for help?", a: "Open Settings and check System status first. It shows whether the database, model service, Raspberry Pi stream, and drone link are connected or stale. Then ask the system manager for help and tell them which component is unavailable." },
+      { q: "Who do I ask for help?", a: "Ask the system manager for help and describe the issue or any message shown on the screen." },
     ],
   },
   {
