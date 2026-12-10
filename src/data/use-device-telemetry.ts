@@ -6,7 +6,7 @@ import type { FarmData, Page } from "@/lib/types";
 export function useDeviceTelemetry(data: FarmData | null, setData: Dispatch<SetStateAction<FarmData | null>>, page: Page) {
   // Fresh detections from a paired Raspberry Pi, while a camera page is open.
   useEffect(() => {
-    if (!data || data.user.isDemo || !["dashboard", "live"].includes(page)) return;
+    if (!data || data.user.isDemo || !["dashboard", "live", "field-map"].includes(page)) return;
     let disposed = false;
     let pending = false;
     const timer = setInterval(async () => {
