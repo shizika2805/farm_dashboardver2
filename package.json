@@ -8,7 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:ml": "python3 -m unittest discover -s tests -p 'test_*.py'",
-    "test:dashboard": "tsx --test tests/analytics.test.ts tests/farm-setup.test.ts tests/account-input.test.ts tests/dashboard-summary.test.ts",
+    "test:dashboard": "tsx --test tests/analytics.test.ts tests/farm-setup.test.ts tests/account-input.test.ts tests/dashboard-summary.test.ts tests/coordinates.test.ts",
     "test:unit": "npm run test:ml && npm run test:dashboard",
     "test:smoke": "node --test tests/smoke.mjs",
     "test:system": "python3 scripts/system_test.py",

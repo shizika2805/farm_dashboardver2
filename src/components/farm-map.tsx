@@ -8,6 +8,7 @@ import {
   Minimize2,
 } from "lucide-react";
 import { cropName, STATUS_LABELS, type FarmData, type Scan } from "@/lib/types";
+import { formatCoordinates } from "@/lib/coordinates";
 import { useFullscreen } from "./map/use-fullscreen";
 import { useLeafletMap } from "./map/use-leaflet-map";
 import { useMapMarkers } from "./map/use-map-markers";
@@ -90,8 +91,7 @@ export function FarmMap({
   }, [ready, mapRef, focusScan?.id, focusScan?.latitude, focusScan?.longitude, focusScan?.crop, focusScan?.disease, focusScan?.status, focusScan?.capturedAt]);
 
   const coordinateText = hasDroneGps
-    ? `${Math.abs(latitude).toFixed(5)}° ${latitude >= 0 ? "N" : "S"}, ` +
-      `${Math.abs(longitude).toFixed(5)}° ${longitude >= 0 ? "E" : "W"}`
+    ? formatCoordinates(latitude, longitude)
     : "Waiting for drone GPS coordinates";
 
   const updateText = data.user.isDemo

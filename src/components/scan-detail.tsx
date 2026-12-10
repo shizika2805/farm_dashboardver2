@@ -2,6 +2,7 @@
 
 import { Modal } from "@/components/ui";
 import { cropName, STATUS_LABELS, type Scan } from "@/lib/types";
+import { formatCoordinates } from "@/lib/coordinates";
 
 export function ScanDetail({ scan, onClose, onViewLocation }: { scan: Scan; onClose: () => void; onViewLocation: (scan: Scan) => void }) {
   const healthy = scan.status === "healthy";
@@ -20,7 +21,7 @@ export function ScanDetail({ scan, onClose, onViewLocation }: { scan: Scan; onCl
         <section><h3>Disease / finding</h3><p>{scan.disease || (healthy ? "No visible symptoms" : STATUS_LABELS[scan.status])}</p></section>
         <section><h3>Possible causes</h3><ul>{causes.map(item => <li key={item}>{item}</li>)}</ul></section>
         <section><h3>Confidence level</h3><p>{Math.round(scan.confidence)}% <span className="scan-detail-muted">model score, not a confirmed diagnosis</span></p></section>
-        <section><h3>Field tracker</h3><p>{hasLocation ? <button type="button" className="scan-location-link" onClick={() => onViewLocation(scan)} aria-label={`View scan location on field map: latitude ${scan.latitude!.toFixed(6)}, longitude ${scan.longitude!.toFixed(6)}`}>Latitude {scan.latitude!.toFixed(6)}, Longitude {scan.longitude!.toFixed(6)} ↗</button> : "Location unavailable for this scan."}</p>{hasLocation && <small>Last reported coordinates; GPS fix time and accuracy are not verified.</small>}</section>
+        <section><h3>Field tracker</h3><p>{hasLocation ? <button type="button" className="scan-location-link" onClick={() => onViewLocation(scan)} aria-label={`View scan location on field map: ${formatCoordinates(scan.latitude!, scan.longitude!)}`}>{formatCoordinates(scan.latitude!, scan.longitude!)} ↗</button> : "Location unavailable for this scan."}</p>{hasLocation && <small>Last reported coordinates; GPS fix time and accuracy are not verified.</small>}</section>
         <section><h3>Recommendations</h3><ul>{actions.map(item => <li key={item}>{item}</li>)}</ul><p className="scan-detail-muted">General guidance only; confirm the problem before applying treatment.</p></section>
         <section><h3>References</h3><ul className="scan-detail-references"><li><a href="https://ipm.ucanr.edu/PMG/GARDEN/PLANTS/DISEASES/leafspotdis.html" target="_blank" rel="noreferrer">UC IPM: Leaf spot diseases and look-alike symptoms</a></li><li><a href="https://extension.umn.edu/disease-management/phytophthora" target="_blank" rel="noreferrer">University of Minnesota Extension: field sanitation and diagnosis</a></li></ul><small>These sources support general scouting and sanitation; they do not confirm this image’s diagnosis.</small></section>
       </div>
