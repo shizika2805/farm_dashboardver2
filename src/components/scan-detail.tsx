@@ -3,7 +3,7 @@
 import { Modal } from "@/components/ui";
 import { cropName, STATUS_LABELS, type Scan } from "@/lib/types";
 
-export function ScanDetail({ scan, onClose }: { scan: Scan; onClose: () => void }) {
+export function ScanDetail({ scan, onClose, onViewLocation }: { scan: Scan; onClose: () => void; onViewLocation: (scan: Scan) => void }) {
   const healthy = scan.status === "healthy";
   const causes = healthy
     ? ["No visible problem was classified in this image.", "Symptoms may not yet be visible or may be outside the camera view.", "Lighting, image quality, and the model’s limits can affect the result."]
@@ -11,7 +11,7 @@ export function ScanDetail({ scan, onClose }: { scan: Scan; onClose: () => void 
   const actions = healthy
     ? ["Continue regular field scouting and check several plants.", "Keep monitoring water and growing conditions.", "Seek local advice if symptoms appear or the result seems inconsistent."]
     : ["Inspect several plants and both sides of leaves; document the symptoms.", "Check watering and field conditions, and avoid spreading material on tools between plants.", "Ask a local crop specialist or diagnostic laboratory to confirm the cause before treatment."];
-  const hasLocation = scan.latitude != null && scan.longitude != null;
+  const hasLocation = typeof scan.latitude === "number" && Number.isFinite(scan.latitude) && Math.abs(scan.latitude) <= 90 && typeof scan.longitude === "number" && Number.isFinite(scan.longitude) && Math.abs(scan.longitude) <= 180;
   return <Modal title="Scan details" onClose={onClose} wide>
     <div className="scan-detail-layout">
       <div className="scan-detail-image">{scan.captureId ? <img src={`/api/captures?id=${scan.captureId}`} alt={`${cropName(scan.crop)} scan evidence`}/> : <div>No image was saved for this record.</div>}</div>
@@ -20,7 +20,7 @@ export function ScanDetail({ scan, onClose }: { scan: Scan; onClose: () => void 
         <section><h3>Disease / finding</h3><p>{scan.disease || (healthy ? "No visible symptoms" : STATUS_LABELS[scan.status])}</p></section>
         <section><h3>Possible causes</h3><ul>{causes.map(item => <li key={item}>{item}</li>)}</ul></section>
         <section><h3>Confidence level</h3><p>{Math.round(scan.confidence)}% <span className="scan-detail-muted">model score, not a confirmed diagnosis</span></p></section>
-        <section><h3>Field tracker</h3><p>{hasLocation ? `Latitude ${scan.latitude!.toFixed(6)}, longitude ${scan.longitude!.toFixed(6)}` : "Location unavailable for this scan."}</p>{hasLocation && <small>Last reported coordinates; GPS fix time and accuracy are not verified.</small>}</section>
+        <section><h3>Field tracker</h3><p>{hasLocation ? <button type="button" className="scan-location-link" onClick={() => onViewLocation(scan)} aria-label={`View scan location on field map: latitude ${scan.latitude!.toFixed(6)}, longitude ${scan.longitude!.toFixed(6)}`}>Latitude {scan.latitude!.toFixed(6)}, Longitude {scan.longitude!.toFixed(6)} ↗</button> : "Location unavailable for this scan."}</p>{hasLocation && <small>Last reported coordinates; GPS fix time and accuracy are not verified.</small>}</section>
         <section><h3>Recommendations</h3><ul>{actions.map(item => <li key={item}>{item}</li>)}</ul><p className="scan-detail-muted">General guidance only; confirm the problem before applying treatment.</p></section>
         <section><h3>References</h3><ul className="scan-detail-references"><li><a href="https://ipm.ucanr.edu/PMG/GARDEN/PLANTS/DISEASES/leafspotdis.html" target="_blank" rel="noreferrer">UC IPM: Leaf spot diseases and look-alike symptoms</a></li><li><a href="https://extension.umn.edu/disease-management/phytophthora" target="_blank" rel="noreferrer">University of Minnesota Extension: field sanitation and diagnosis</a></li></ul><small>These sources support general scouting and sanitation; they do not confirm this image’s diagnosis.</small></section>
       </div>
