@@ -1,3 +1,4 @@
+.main.main-monitor{max-width:none}
 .monitor-setup{width:100%;min-width:0;margin:0;color:var(--text)}
 .monitor-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--green);font-weight:650;font-size:14px}.monitor-back:hover{text-decoration:underline}
 .monitor-heading{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:14px 0 22px}.monitor-eyebrow{font-size:11px;letter-spacing:.12em;color:#6f9d62;font-weight:750}.monitor-heading h1{font-size:clamp(25px,3vw,32px);line-height:1.2;margin-top:4px}.monitor-heading p:not(.monitor-eyebrow){color:var(--muted);margin-top:6px;font-size:14px}.monitor-heading-icon{display:grid;place-items:center;width:54px;height:54px;flex-shrink:0;border-radius:16px;background:var(--soft);color:var(--green)}

@@ -142,7 +142,7 @@ export default function FarmApp() {
         </div>
       </aside>
 
-      <main className="main">
+      <main className={`main${page === "monitor" ? " main-monitor" : ""}`}>
         {page !== "dashboard" && page !== "monitor" && <header className="page-head">
           <div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
           <div className="head-tools">
