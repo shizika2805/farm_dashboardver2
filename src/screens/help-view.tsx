@@ -5,8 +5,8 @@ const GROUPS: { title: string; items: Qa[] }[] = [
   {
     title: "Getting started",
     items: [
-      { q: "How do I use this dashboard?", a: "1) Log in. 2) Start with Crop monitoring on the dashboard to review recent observations. 3) Open Drone live view and choose the crop you are checking. 4) Hold the camera steady over one clear leaf and wait for the result. 5) Press Save observation to add the result to crop health and history. The 7-day outlook is a scan-trend estimate." },
-      { q: "What does each page do?", a: "Dashboard: a quick summary of your farm. Drone live view: the camera, Capture, and Record. Crop health: how each crop is doing, the field map, and what the risk levels mean. History & predictions: past scans, the graph, the 7-day outlook, and saved photos and videos. Settings: your account, password, light or dark mode, and this Help page." },
+      { q: "How do I use this dashboard?", a: "1) Log in. 2) Choose Start Monitoring and select a field and crop. 3) Confirm your readiness checks and open the live camera. 4) Hold a leaf steady in good light. Detected frames are saved periodically while the live view is open." },
+      { q: "What does each page do?", a: "Dashboard: a summary of your farm. Start Monitoring: prepare for a crop check and open the live camera. Crop health: recent crop results. Monitoring history: past scans and saved captures. Settings: account, appearance, and help." },
     ],
   },
   {
@@ -14,14 +14,14 @@ const GROUPS: { title: string; items: Qa[] }[] = [
     items: [
       { q: "How do I see my camera?", a: "Open Drone live view. If your Raspberry Pi camera is connected, it opens by itself. If it is off, press “Turn on Raspberry Pi camera”. If there is no Pi camera, the view uses the camera of the phone or laptop you are using and asks for permission the first time. Press “Turn on camera” if it is off. When both are available, a link under the button switches between them. If the device has more than one camera, a Camera menu lets you choose. The view is always a real camera. There is no sample picture." },
       { q: "Do I need to set up the camera or the model?", a: "No. There are no camera or model settings to fill in. The live view connects to its camera by itself and sends a picture to the detection model about every 2 seconds while it is on. If detection is not working, the note under the live view says so. In that case, ask the person who manages this system." },
-      { q: "How do I take a photo or record a clip?", a: "In Drone live view, turn the camera on first. Press Capture to save a photo. Press Record to start a short video, and press Stop to end it. A recording stops by itself after 15 seconds. Saved photos and videos are in History & predictions, in the Saved captures tab. You can open them there to download or delete them." },
-      { q: "How do I get a good scan?", a: "Point the camera at one clear leaf. Hold it steady for a few seconds. Use good daylight and avoid strong shadows. Stay close enough that the leaf fills a good part of the picture, but not so close that it is blurry. Pick the right crop in the crop selector before you scan." },
-      { q: "How do I save a crop observation?", a: "Live detection shows results as you move the camera, but it does not save every repeated frame. Point at one plant or leaf, wait for a clear result, hold it steady, then press Save observation once. The photo is saved in History even if the model is unavailable or unsure. Classifiable results also appear in Crop health and Scan history. If your connection is down, the photo stays on this device and syncs later; keep the same browser profile until the pending upload banner clears." },
+      { q: "How do I take a photo or record a clip?", a: "When the camera and detection model are connected, detected frames are saved automatically at most every 30 seconds while the live view is open. Find saved photos in Monitoring history under Saved captures." },
+      { q: "How do I get a good scan?", a: "Point the camera at one clear leaf. Hold it steady in good daylight and avoid strong shadows. Select the correct crop in monitoring setup before starting." },
+      { q: "How do I save a crop observation?", a: "When the camera and model are connected, detected frames are saved automatically at most every 30 seconds while the live view is open. Check Monitoring history for the image and any classifiable results." },
       { q: "Why is the camera slow, frozen, or not showing?", a: "Check these in order: 1) Is the Raspberry Pi turned on and has enough power? 2) Is your phone or laptop on the same network as the Pi? 3) Press “Turn on Raspberry Pi camera”. 4) Refresh the page. If it still does not work, ask the person who manages this system to check the Pi." },
-      { q: "Why are there no boxes on the camera?", a: "Boxes show only when the model gives a result. Point the camera at one clear leaf, hold it steady, and use good light. Results the model is not sure about are shown as Unknown. The note under the live view tells you if detection is on. The camera, Capture, and Record work either way." },
-      { q: "Why does a leaf say Unknown?", a: "Unknown means the model is not sure enough about what it sees. Move closer, hold the camera steady, use better light, and make sure the crop selector matches the plant. Other plants and objects are also shown as Unknown." },
+      { q: "Why are there no boxes on the camera?", a: "Boxes appear only when the connected model returns a result. Point the camera at a clear leaf, use good light, and hold it steady. Check the note below the live view if detection is unavailable." },
+      { q: "Why does a leaf say Unknown?", a: "Unknown means the model is not sure enough about what it sees. Move closer, hold the camera steady, use better light, and make sure the crop selected in setup matches the plant." },
       { q: "What does detection confidence change?", a: "It sets the minimum model confidence for showing a crop finding. Raise it if you see many incorrect results; lower it if clear leaves are being missed. Lower values can also increase mistakes, so compare changes with plants confirmed by a local agricultural technician." },
-      { q: "What does the crop selector in the live view do?", a: "It tells the detector which crop to look for. If you pick Tomato, only tomato is labelled; other crops and objects are shown as Unknown. Results the model is not sure about are also Unknown." },
+      { q: "What does the crop selector in the live view do?", a: "Select the crop in monitoring setup before opening the live view. The detector uses that selection to filter results." },
     ],
   },
   {
@@ -34,15 +34,12 @@ const GROUPS: { title: string; items: Qa[] }[] = [
     ],
   },
   {
-    title: "History and predictions",
+    title: "Monitoring history",
     items: [
       { q: "What do the risk levels mean?", a: "Risk is the share of scans that are not healthy (wilting, disease, or pest). 0–10% is low, above 10–25% is moderate, above 25% is high. These levels are a simple rule for this study, not official farming advice." },
-      { q: "How do I read the history graph?", a: "The graph shows how many observations were affected over time. The up and down levels are Low, Moderate, and High risk. The solid part is what was really scanned. The dashed part is the estimate for the next 7 days. Each crop has its own line. Use the range menu to see the last 30 days, 60 days, or 3 months." },
-      { q: "How is the 7-day trend estimate made?", a: "It draws a straight trend line through your recent scan results for each crop and extends it across 7 days. It needs at least 7 different days of scans. It is only a trend estimate, not a weather-based or tested disease forecast. History shows a comparison with later scan results after saved forecasts have real outcomes to compare." },
-      { q: "How do I pick the prediction start date?", a: "In History & predictions, press the date under “Prediction starts”. A small calendar opens. Choose a day from tomorrow up to 30 days ahead. The 7-day outlook shows the 7 days from that start date." },
-      { q: "How do I delete scan records?", a: "In History & predictions, open the Scan history tab. Press the trash icon on a row to delete one record. To delete many, tick the boxes and press Delete selected. The box in the table header selects the whole page. The dashboard always asks you to confirm first. Deleted records cannot be brought back, and the graph and the 7-day outlook change because they are made from your scans." },
-      { q: "How do I export my records?", a: "In History & predictions, open the Scan history tab and press Export CSV. It saves a spreadsheet file with the records that match your search and filter. You can open it in Excel or Google Sheets." },
-      { q: "How do I print a farm monitoring report?", a: "Open History & predictions and use the range menu to choose the last 30 days, 60 days, or 3 months. The Farm monitoring report summarizes scan coverage, crop results, unclear scans, GPS records, and suggested checks. Press Print / save PDF, then choose a printer or Save as PDF. The 7-day line is only a trend estimate from past scans; it is not a weather-based disease forecast." },
+      { q: "How do I delete scan records?", a: "In Monitoring history, use the Scan history tab to delete one record or select several. Confirm the deletion; deleted records cannot be recovered." },
+      { q: "How do I export my records?", a: "In Monitoring history, open Scan history and press Export CSV to save the records matching your search and filters." },
+      { q: "How do I print a farm monitoring report?", a: "Open Monitoring history, select the report range, and press Print / save PDF." },
     ],
   },
   {
@@ -59,7 +56,7 @@ const GROUPS: { title: string; items: Qa[] }[] = [
     title: "Troubleshooting",
     items: [
       { q: "The page does not open.", a: "Check that the Raspberry Pi is turned on and that your phone or laptop is on the same network. Then refresh the page. If it still does not open, ask the person who manages this system to check that the dashboard is running on the Pi." },
-      { q: "Detection is off or says it is not available.", a: "The note under the live view tells you why. Usually the model is not connected yet or the model server is not answering. The camera, Capture, and Record still work. Ask the person who manages this system to check the model server." },
+      { q: "Detection is off or says it is not available.", a: "The note under the live view tells you why. The model may not be connected or may not be answering. Automatic capture requires a working camera and model. Ask the system manager to check them." },
       { q: "Who do I ask for help?", a: "Open Settings and check System status first. It shows whether the database, model service, Raspberry Pi stream, and drone link are connected or stale. Then ask the system manager for help and tell them which component is unavailable." },
     ],
   },
@@ -67,7 +64,7 @@ const GROUPS: { title: string; items: Qa[] }[] = [
     title: "About this system",
     items: [
       { q: "What is this system for?", a: "It is a drone-based plant health monitoring system. A camera on the Raspberry Pi looks at crop leaves, a machine-learning model checks if they look healthy, wilting, diseased, or pest-affected, and the dashboard saves the results with a location. It currently covers three crops: Bitter gourd (Ampalaya), Chili (Sili), and Tomato (Kamatis)." },
-      { q: "What are the limits of this system?", a: "The results and the 7-day outlook are estimates from a simple model made for this study. They are not official farming advice and not a tested disease forecast. GPS is only accurate to a few meters, and lighting or a blurry leaf can change the result. Ask a local agronomist to confirm before you treat your crops." },
+      { q: "What are the limits of this system?", a: "Detection results are model estimates, not confirmed diagnoses or official farming advice. Lighting, image quality and GPS limitations can affect results. Ask a local agricultural technician to confirm findings before treatment." },
     ],
   },
 ];

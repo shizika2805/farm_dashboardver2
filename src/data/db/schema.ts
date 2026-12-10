@@ -83,6 +83,8 @@ export const scans = pgTable("crop_scans", {
   index("crop_scans_user_time_idx").on(table.userId, table.capturedAt),
   index("crop_scans_capture_idx").on(table.captureId),
 ]);
+// Retained only to protect existing database records from destructive schema changes.
+// The application no longer reads or writes this legacy table.
 export const predictionSnapshots = pgTable("crop_prediction_snapshots", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),

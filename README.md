@@ -5,10 +5,10 @@ A Next.js + PostgreSQL (Drizzle) app with a simple, large-type interface in ligh
 ## Screens
 
 - **Log in / Create account** — farm name (username), full name, password. A demo farm is available without an account.
-- **Dashboard** — greeting, date and time, 7-day scan-trend estimate, live camera, crop health summary, and AI findings with possible causes and suggested checks.
-- **Drone live view** — live camera detection with a deliberate **Save observation** action, plus Capture, Record, crop selector, GPS map, and drone battery.
-- **Crop health** — one card per crop, health-over-time chart, and low / moderate / high risk levels.
-- **History & predictions** — printable farm monitoring report, history and trend chart, scan table, saved photos and recordings.
+- **Dashboard** — farm overview, recent observations, crop health, and system status.
+- **Drone live view** — live camera detection, timed automatic observation captures, GPS map, and drone battery.
+- **Crop health** — one card per crop with observed health summaries.
+- **Monitoring history** — printable farm monitoring report, scan table, and saved captures.
 - **Settings** — account, camera and model connection, help centre, log out.
 
 ## What is real and what is not
@@ -17,11 +17,10 @@ A Next.js + PostgreSQL (Drizzle) app with a simple, large-type interface in ligh
 - Phone/laptop GPS is saved with each scan when the browser reports a good fix (100 m or better). A drone can send GPS with `ml/drone_agent.py`.
 - Two model paths are included: the YOLO detector in `ml/serve.py` using `ml/weights/best.pt`, and the TFLite crop classifiers in `ml/serve_classifiers.py` using `ml/models/`. The web app uses whichever model server is configured by `MODEL_SERVER_URL`.
 - The demo farm's scan history is made up. Real accounts start empty.
-- The 7-day outlook is a straight-line trend estimate from past scan results. It does not use weather data and is not a tested disease forecast. Daily estimates are saved with a model version when enough scan history exists, then checked against later observations.
 - Live YOLO detections use the farmer's confidence setting and leaf-region check. Raise the threshold to reduce uncertain results; lower it if clear leaves are being missed. Verify settings against labeled farm photos before relying on results.
 - The TFLite classifier abstains when its leading class score is within 8 percentage points of the runner-up by default (`CLASS_MIN_MARGIN` in the model server can adjust this). This is an uncertainty guard, not a measured accuracy improvement.
-- Compare live YOLO results with labeled, held-out photos using `ml/evaluate.py`; evaluate the TFLite crop classifiers with `ml/evaluate_classifiers.py`. Public training photos alone do not establish field accuracy. Evaluate short-term trends against exported scans with `ml/evaluate_forecast.py <exported-scan-report.csv>`.
-- **Save observation** stores the camera frame in History before classification completes, so the evidence remains available when the model is unavailable or uncertain. A scan row is still created only for classifiable results.
+- Compare live YOLO results with labeled, held-out photos using `ml/evaluate.py`; evaluate the TFLite crop classifiers with `ml/evaluate_classifiers.py`. Public training photos alone do not establish field accuracy.
+- Timed automatic capture stores the camera frame in History before classification completes, so the evidence remains available when the model is unavailable or uncertain. A scan row is still created only for classifiable results.
 - If a photo or recording cannot reach the server, this browser keeps it in IndexedDB for the signed-in farm and retries when online. Keep the same browser profile until the pending upload banner clears.
 
 **Making it real (data, GPS, deployment): read [GUIDE.md](GUIDE.md).**
@@ -54,7 +53,7 @@ npx playwright install chromium
 TEST_BASE_URL=http://localhost:3000 npm run test:smoke
 ```
 
-The ML tests cover uncertainty handling and forecast evaluation. The smoke checks cover login rendering and component health. Test the camera, database, model and Pi together before deployment; see [docs/maintenance.md](docs/maintenance.md).
+The ML tests cover uncertainty handling. The smoke checks cover login rendering and component health. Test the camera, database, model and Pi together before deployment; see [docs/maintenance.md](docs/maintenance.md).
 
 ## Where things are
 
@@ -63,7 +62,7 @@ The ML tests cover uncertainty handling and forecast evaluation. The smoke check
 - `src/app/globals.css` — all styling and themes
 - `src/app/api/detect` — live picture → your model → saved results
 - `src/app/api/device` — results from a Raspberry Pi
-- `src/app/api/health` and `src/app/api/predictions` — component diagnostics and saved forecast snapshots
+- `src/app/api/health` — component diagnostics
 - `src/lib/model.ts` — the one place the model server is called
 - `ml/` — dataset download, training, model server, Raspberry Pi agent
 - `hardware/gps_sender.py` — Raspberry Pi GPS sender with retry backoff
@@ -75,7 +74,7 @@ Login photo by Efrem Efre via Pexels. Map tiles © OpenStreetMap contributors. I
 
 ### Farm setup upgrade
 
-New accounts complete the introduction and set up a first farm before opening the dashboard. Existing accounts keep access; no existing farm records are removed. Before running this version against an existing database, back it up and apply the additive `scripts/migrations/2026-setup.sql` followed by `scripts/migrations/2026-multiple-farms.sql` to the intended PostgreSQL database, then restart the app. Check the target carefully; do not run database changes against an unconfirmed database. Each account can add farms and switch between them from the dashboard. Existing scans, photos and predictions remain with the original farm. New observations, including drone uploads, go to the currently selected farm; this selection is shared by the account.
+New accounts complete the introduction and set up a first farm before opening the dashboard. Existing accounts keep access; no existing farm records are removed. Before running this version against an existing database, back it up and apply the additive `scripts/migrations/2026-setup.sql` followed by `scripts/migrations/2026-multiple-farms.sql` to the intended PostgreSQL database, then restart the app. Check the target carefully; do not run database changes against an unconfirmed database. Each account can add farms and switch between them from the dashboard. Existing scans and photos remain with the original farm. New observations, including drone uploads, go to the currently selected farm; this selection is shared by the account.
 
 Drawing a boundary needs map tiles from either the internet or the local offline tile server at port 8081 with coverage of the farm. The initial map view is the existing Rodriguez coverage, not the farmer's detected location. Move the map to the farm before adding boundary points. "My location" depends on browser location permissions and generally needs HTTPS on a phone. The map, camera, GPS and saved setup must be tested on the actual Raspberry Pi hotspot before relying on offline operation.
 

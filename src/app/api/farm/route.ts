@@ -3,7 +3,7 @@ import { and, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/data/db";
 import { getFarm } from "@/data/farms";
 import { loadDashboardSummary } from "@/data/dashboard-summary";
-import { users, settings, scans, captures, telemetry, predictionSnapshots, farms } from "@/data/db/schema";
+import { users, settings, scans, captures, telemetry, farms } from "@/data/db/schema";
 import { apiError, hashPassword, hashToken, requireUser, safeUser, verifyPassword } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
@@ -16,15 +16,13 @@ export async function GET(request: Request) {
       if (!Number.isInteger(days) || ![7, 30, 90].includes(days)) return Response.json({ error: "Choose a valid monitoring period." }, { status: 400 });
       return Response.json(await loadDashboardSummary(user.id, days, farm.id), { headers: { "Cache-Control": "no-store" } });
     }
-    const predictionCutoff = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
-    const [[config], rows, media, predictions, [drone]] = await Promise.all([
+    const [[config], rows, media, [drone]] = await Promise.all([
       db.select().from(settings).where(eq(settings.userId, user.id)),
       db.select().from(scans).where(and(eq(scans.userId, user.id), eq(scans.farmId, farm.id), gte(scans.capturedAt, new Date(Date.now() - 365 * 86400000)))).orderBy(desc(scans.capturedAt)).limit(20000),
       db.select({ id: captures.id, type: captures.type, isDemo: captures.isDemo, createdAt: captures.createdAt }).from(captures).where(and(eq(captures.userId, user.id), eq(captures.farmId, farm.id))).orderBy(desc(captures.createdAt)).limit(50),
-      db.select().from(predictionSnapshots).where(and(eq(predictionSnapshots.userId, user.id), eq(predictionSnapshots.farmId, farm.id), gte(predictionSnapshots.issueDate, predictionCutoff))).orderBy(desc(predictionSnapshots.issueDate), predictionSnapshots.targetDate).limit(3000),
       db.select().from(telemetry).orderBy(desc(telemetry.updatedAt)).limit(1),
     ]);
-    return Response.json({ user: { ...safeUser(user), farmId: farm.id, farmName: farm.name, farmLocation: farm.location, farmBoundary: farm.boundary, farmCrops: farm.crops }, settings: { streamUrl: process.env.PI_CAMERA_URL ? "/api/camera" : config.streamUrl, confidence: config.confidence, selectedCrop: config.selectedCrop, notifications: config.notifications, hasDeviceToken: !!config.deviceTokenHash }, scans: rows, captures: media, predictions, telemetry: user.isDemo ? null : drone || null, modelConnected: !!process.env.MODEL_SERVER_URL }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ user: { ...safeUser(user), farmId: farm.id, farmName: farm.name, farmLocation: farm.location, farmBoundary: farm.boundary, farmCrops: farm.crops }, settings: { streamUrl: process.env.PI_CAMERA_URL ? "/api/camera" : config.streamUrl, confidence: config.confidence, selectedCrop: config.selectedCrop, notifications: config.notifications, hasDeviceToken: !!config.deviceTokenHash }, scans: rows, captures: media, telemetry: user.isDemo ? null : drone || null, modelConnected: !!process.env.MODEL_SERVER_URL }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) { return apiError(e); }
 }
 export async function PATCH(request: Request) {

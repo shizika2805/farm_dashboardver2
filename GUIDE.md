@@ -237,7 +237,6 @@ Then:
 
 - The leaf check and crop recognition are simple rules, not trained models. Train real ones when you have enough data.
 - Each model only knows the classes it was trained on. A different disease will be called the closest known class.
-- The 7-day outlook is a straight-line trend estimate from past scan results. It does not use weather data and is not a tested disease forecast.
 - The app has one farm per account. There are no admin roles, field zones, or scan delete buttons yet.
 - Saved evidence photos come from the Capture button in the browser. The drone script sends results and GPS, not photos.
 
@@ -245,7 +244,7 @@ Then:
 
 ### Database backups
 
-Photos, scan history, users, settings and prediction snapshots are stored in PostgreSQL. Set `DATABASE_URL` in a protected environment, then run:
+Photos, scan history, users and settings are stored in PostgreSQL. Set `DATABASE_URL` in a protected environment, then run:
 
 ```sh
 scripts/backup-postgres.sh
@@ -253,7 +252,7 @@ scripts/backup-postgres.sh
 
 The script writes a permission-restricted custom-format dump under `backups/database/` and removes local dumps older than 30 days by default. Set `LOOKUPDRONE_BACKUP_DIR` to a protected external disk and `LOOKUPDRONE_BACKUP_RETENTION_DAYS` to change those defaults. Copy completed backups to another device or trusted remote backup service; a second copy on the same disk does not protect against disk failure. Check a dump with `pg_restore --list <backup.dump>`. Restore to a separate empty database first and verify it before pointing the app at it.
 
-After updating the app to a version that adds prediction snapshots or capture retry identifiers, apply the additive schema changes to the intended database:
+After updating the app, review and apply schema changes to the intended database:
 
 ```sh
 npm run db:push

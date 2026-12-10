@@ -26,9 +26,8 @@ export interface Scan {
 export interface FarmUser { id: string; farmId: string; username: string; farmName: string; fullName: string; email: string | null; isDemo: boolean; setupComplete?: boolean; farmLocation?: string | null; farmBoundary?: [number, number][] | null; farmCrops?: string[] | null }
 export interface FarmSettings { streamUrl: string; confidence: number; selectedCrop: CropFilter; notifications: boolean; hasDeviceToken: boolean }
 export interface Capture { id: string; type: "capture" | "recording"; isDemo: boolean; createdAt: string }
-export interface PredictionSnapshot { id: string; crop: Crop; issueDate: string; targetDate: string; risk: number; sampleDays: number; modelVersion: string; generatedAt: string }
 export interface Telemetry { battery: number | null; latitude: number | null; longitude: number | null; altitude: number | null; speed: number | null; detections: Detection[]; updatedAt: string }
-export interface FarmData { user: FarmUser; settings: FarmSettings; scans: Scan[]; captures: Capture[]; predictions: PredictionSnapshot[]; telemetry: Telemetry | null; modelConnected: boolean }
+export interface FarmData { user: FarmUser; settings: FarmSettings; scans: Scan[]; captures: Capture[]; telemetry: Telemetry | null; modelConnected: boolean }
 export const CROPS: { id: Crop; name: string; local: string; color: string }[] = [
   { id: "bitter-gourd", name: "Bitter gourd", local: "Ampalaya", color: "#29875c" },
   { id: "chili", name: "Chili", local: "Sili", color: "#e8ad55" },

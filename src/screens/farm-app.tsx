@@ -1,11 +1,9 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, Check, LoaderCircle, LogOut, Moon, RefreshCw, Sun, TriangleAlert, WifiOff, X } from "lucide-react";
-import { DAY, dateKey, filteredScans, forecastSummary } from "@/lib/analytics";
-import { CROPS, type CropFilter, type Page, type Scan } from "@/lib/types";
+import { type CropFilter, type Page, type Scan } from "@/lib/types";
 import { ScanDetail } from "@/components/scan-detail";
 import { Brand, Modal } from "@/components/ui";
-import { PredictionAlert } from "@/components/prediction-alert";
 import { useFarmData } from "@/data/use-farm-data";
 import { usePendingUploads } from "@/data/use-pending-uploads";
 import { useDeviceTelemetry } from "@/data/use-device-telemetry";
@@ -29,7 +27,6 @@ export default function FarmApp() {
   const [finding, setFinding] = useState<Scan | null>(null);
   const [trackField, setTrackField] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
-  const [startDate, setStartDate] = useState(() => dateKey(new Date(Date.now() + DAY)));
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toast = useCallback((text: string, isError = false) => {
@@ -107,9 +104,6 @@ export default function FarmApp() {
     } catch { toast("Could not log out. Please try again.", true); }
   }
 
-  const week = useMemo(() => (data ? filteredScans(data.scans, "all", 7) : []), [data]);
-  const forecast = useMemo(() => (data ? forecastSummary(data.scans, startDate) : null), [data, startDate]);
-  const findings = useMemo(() => CROPS.map(c => week.find(s => s.crop === c.id && s.status === "disease") || week.find(s => s.crop === c.id && s.status === "pest") || week.find(s => s.crop === c.id && s.status === "wilting")).filter((s): s is Scan => !!s), [week]);
 
   const hour = clock?.getHours() ?? 9;
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -117,7 +111,6 @@ export default function FarmApp() {
   const title = page === "dashboard" ? `${greeting}${firstName ? `, ${firstName}` : ""}!` : HEAD[page][0];
   const subtitle = page === "dashboard" ? (data ? `${data.user.farmName} · Here is how your farm is doing today.` : "Loading your farm…") : HEAD[page][1];
   const initials = data?.user.fullName.split(" ").map(part => part[0]).slice(0, 2).join("").toUpperCase() || "";
-  const forecastEnd = new Date(new Date(startDate + "T12:00:00").getTime() + 6 * DAY);
 
   return (
     <div className={`app${page === "dashboard" ? " dashboard-active" : ""}`}>
@@ -174,8 +167,7 @@ export default function FarmApp() {
 
             {page === "history" && (
               <>
-                <PredictionAlert forecast={forecast} startDate={startDate} endDate={forecastEnd} isDemo={data.user.isDemo}/>
-                <div><HistoryView data={data} scans={data.scans} startDate={startDate} onStartDate={setStartDate} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
+                <div><HistoryView data={data} scans={data.scans} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
               </>
             )}
 
