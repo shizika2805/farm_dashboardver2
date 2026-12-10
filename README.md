@@ -14,13 +14,13 @@ A Next.js + PostgreSQL (Drizzle) app with a simple, large-type interface in ligh
 ## What is real and what is not
 
 - The live view is always a real camera. There is no sample picture and no made-up boxes.
-- Phone/laptop GPS is saved with each scan when the browser reports a good fix (100 m or better). A drone can send GPS with `ml/drone_agent.py`.
+- Timed camera observations use recent coordinates reported by the signed-in farm's drone, when available. Browser location is not saved with those observations; GPS accuracy is not verified by telemetry.
 - Two model paths are included: the YOLO detector in `ml/serve.py` using `ml/weights/best.pt`, and the TFLite crop classifiers in `ml/serve_classifiers.py` using `ml/models/`. The web app uses whichever model server is configured by `MODEL_SERVER_URL`.
 - The demo farm's scan history is made up. Real accounts start empty.
 - Live YOLO detections use the farmer's confidence setting and leaf-region check. Raise the threshold to reduce uncertain results; lower it if clear leaves are being missed. Verify settings against labeled farm photos before relying on results.
 - The TFLite classifier abstains when its leading class score is within 8 percentage points of the runner-up by default (`CLASS_MIN_MARGIN` in the model server can adjust this). This is an uncertainty guard, not a measured accuracy improvement.
 - Compare live YOLO results with labeled, held-out photos using `ml/evaluate.py`; evaluate the TFLite crop classifiers with `ml/evaluate_classifiers.py`. Public training photos alone do not establish field accuracy.
-- Timed automatic capture stores the camera frame in History before classification completes, so the evidence remains available when the model is unavailable or uncertain. A scan row is still created only for classifiable results.
+- While live monitoring is open and the model is connected, timed automatic capture saves a frame after a visible detection; the frame is stored before classification completes, so evidence remains available if that classification fails or is uncertain. A scan row is still created only for classifiable results.
 - If a photo or recording cannot reach the server, this browser keeps it in IndexedDB for the signed-in farm and retries when online. Keep the same browser profile until the pending upload banner clears.
 
 **Making it real (data, GPS, deployment): read [GUIDE.md](GUIDE.md).**
@@ -58,7 +58,7 @@ The ML tests cover uncertainty handling. The smoke checks cover login rendering 
 ## Where things are
 
 - `src/screens/farm-app.tsx` — pages and navigation
-- `src/components/camera.tsx` — live camera, capture, record, detection overlay
+- `src/components/camera.tsx` — live camera, automatic capture, detection overlay
 - `src/app/globals.css` — all styling and themes
 - `src/app/api/detect` — live picture → your model → saved results
 - `src/app/api/device` — results from a Raspberry Pi

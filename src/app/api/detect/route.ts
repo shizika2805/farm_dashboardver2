@@ -34,7 +34,6 @@ export async function POST(request: Request) {
           .where(and(eq(captures.userId, user.id), eq(captures.farmId, farm.id), eq(captures.clientId, clientId))).limit(1)
       : [];
     const record = recordRequested && (!!existingCapture || now - (lastRecord.get(user.id) || 0) >= 8000);
-    const scansAlreadySaved = existingCapture?.scansSaved ?? false;
     let savedCaptureId: string | undefined;
     if (record) {
       if (existingCapture) savedCaptureId = existingCapture.id;
@@ -46,8 +45,14 @@ export async function POST(request: Request) {
           dataUrl: body.image,
           clientId: clientId || null,
           isDemo: user.isDemo,
-        }).returning({ id: captures.id });
+        }).onConflictDoNothing().returning({ id: captures.id });
         savedCaptureId = capture?.id;
+        if (!savedCaptureId && clientId) {
+          const [retry] = await db.select({ id: captures.id }).from(captures)
+            .where(and(eq(captures.userId, user.id), eq(captures.farmId, farm.id), eq(captures.clientId, clientId))).limit(1);
+          if (!retry) return Response.json({ connected: true, error: "Upload identifier belongs to another farm." }, { status: 409 });
+          savedCaptureId = retry.id;
+        }
       }
       if (savedCaptureId) lastRecord.set(user.id, now);
     }
@@ -97,9 +102,14 @@ export async function POST(request: Request) {
     // Camera detections belong to the currently logged-in farmer.
     // Do not write browser camera results into shared drone telemetry.
     let recorded = 0;
-    if (record && known.length && !scansAlreadySaved) {
+    if (record && known.length && savedCaptureId) {
       try {
         const saved = await db.transaction(async tx => {
+          // Atomically claim this capture so simultaneous retries cannot create duplicate scans.
+          const claimed = await tx.update(captures).set({ scansSaved: true })
+            .where(and(eq(captures.id, savedCaptureId), eq(captures.userId, user.id), eq(captures.farmId, farm.id), eq(captures.scansSaved, false)))
+            .returning({ id: captures.id });
+          if (!claimed.length) return [];
           const inserted = await tx.insert(scans).values(
             known.map(detection => ({
               userId: user.id,
@@ -115,7 +125,6 @@ export async function POST(request: Request) {
               source: "camera",
             }))
           ).returning({ id: scans.id });
-          if (savedCaptureId) await tx.update(captures).set({ scansSaved: true }).where(and(eq(captures.id, savedCaptureId), eq(captures.userId, user.id)));
           return inserted;
         });
         recorded = saved.length;

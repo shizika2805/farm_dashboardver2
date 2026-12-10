@@ -30,11 +30,18 @@ export async function POST(request: Request) {
         captureId = existing?.id;
       }
       if (!captureId) {
-        const [capture] = await tx.insert(captures).values({ userId: user.id, farmId: farm.id, type: body.type, dataUrl: body.dataUrl, clientId: clientId || null, isDemo: user.isDemo }).returning({ id: captures.id });
-        captureId = capture.id;
-        created = true;
+        const [capture] = await tx.insert(captures).values({ userId: user.id, farmId: farm.id, type: body.type, dataUrl: body.dataUrl, clientId: clientId || null, isDemo: user.isDemo }).onConflictDoNothing().returning({ id: captures.id });
+        captureId = capture?.id;
+        created = !!capture;
+        if (!captureId && clientId) {
+          const [retry] = await tx.select({ id: captures.id }).from(captures)
+            .where(and(eq(captures.userId, user.id), eq(captures.farmId, farm.id), eq(captures.clientId, clientId))).limit(1);
+          if (!retry) throw new Error("UPLOAD_CONFLICT");
+          captureId = retry.id;
+        }
       }
 
+      if (!captureId) throw new Error("UPLOAD_CONFLICT");
       // Claim association in the same transaction as scan insertion. A retry
       // with the same clientId cannot add a second set of linked detections.
       if (detections.length) {
@@ -58,7 +65,10 @@ export async function POST(request: Request) {
       return { id: captureId, created };
     });
     return Response.json({ id: result.id }, { status: result.created ? 201 : 200 });
-  } catch (e) { return apiError(e); }
+  } catch (e) {
+    if (e instanceof Error && e.message === "UPLOAD_CONFLICT") return Response.json({ error: "Upload identifier belongs to another farm." }, { status: 409 });
+    return apiError(e);
+  }
 }
 export async function GET(request: Request) {
   try {
