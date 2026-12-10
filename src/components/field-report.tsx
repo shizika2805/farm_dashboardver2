@@ -46,7 +46,7 @@ export function FieldReport({ data, scans, days, onDays }: { data: FarmData; sca
     <section className="panel field-report">
       <div className="panel-heading field-report-heading">
         <div><h2>Farm monitoring report</h2><p>Field observations for {startLabel} to {endLabel}</p></div>
-        <div className="field-report-actions"><select aria-label="Report range" className="plain-select" value={days} onChange={event => onDays(Number(event.target.value))}><option value={30}>Last 30 days</option><option value={60}>Last 60 days</option><option value={90}>Last 3 months</option></select><button className="button button-compact print-report-action" onClick={() => window.print()}><Printer size={16}/>Print / save PDF</button></div>
+        <div className="field-report-actions"><select aria-label="Report range" className="plain-select" value={days} onChange={event => onDays(Number(event.target.value))}><option value={30}>Last 30 Days</option><option value={60}>Last 60 Days</option><option value={90}>Last 3 Months</option></select><button className="button button-compact print-report-action" onClick={() => window.print()}><Printer size={16}/>Print / save PDF</button></div>
       </div>
       <div className="field-report-print">
         <div className="field-report-title">

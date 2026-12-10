@@ -36,3 +36,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;back
 .spin{animation:spin 1s linear infinite}
 @keyframes blink{50%{opacity:.3}}
 
+
+/* Title case for interface labels; preserve user-entered names and record content. */
+.app :is(h1,h2,h3,h4,th,dt,label,button:not(.dash-observation):not(.media-card),.dash-welcome-title,.dash-stat-heading,.dash-observation-head,.monitor-progress-labels,.monitor-check-name>span,.monitor-progress-caption strong,.field-report-metrics span,.dash-stat-unavailable,.dash-review-status,.tabs) { text-transform: capitalize; }
+.app :is(.field-report-title h2,.dash-welcome h2,.dash-observation,.media-card,select,input,textarea) { text-transform: none; }
