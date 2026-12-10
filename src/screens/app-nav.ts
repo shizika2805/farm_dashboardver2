@@ -14,5 +14,6 @@ export const HEAD: Record<Page, [string, string]> = {
   live: ["Drone Live View", "See your camera, take photos, and check plants as you fly."],
   health: ["Crop Health", "Overall scan breakdown for each crop."],
   history: ["Monitoring History", "Review past scans and saved captures."],
+  "field-map": ["Field Tracker", "Review the location reported for this scan."],
   settings: ["Settings", "Your account, camera, and help."],
 };

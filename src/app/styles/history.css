@@ -90,3 +90,5 @@
 @media(max-width:700px){.scan-detail-layout{grid-template-columns:1fr}.scan-detail-image{min-height:140px}.scan-detail-image img{max-height:280px}}
 .field-report-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media print{.field-report-actions{display:none}}
+
+.scan-location-link{padding:0;border:0;background:none;color:var(--green);font:inherit;text-align:left;text-decoration:underline;cursor:pointer;text-transform:none!important}.scan-location-link:focus-visible{outline:2px solid var(--green);outline-offset:3px}

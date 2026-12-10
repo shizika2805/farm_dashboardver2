@@ -142,15 +142,17 @@ export function createTileSwitcher(
 
     clearOnlineTimeout();
 
-    if (
-      navigator.onLine &&
-      attemptLoads > 0 &&
-      attemptErrors === 0
-    ) {
-      showOnline();
-    } else {
-      showOffline();
-    }
+    // Leaflet fires load while finishing its tile callback. Removing the
+    // layer synchronously here can leave that callback with a null map.
+    const completedAttempt = attemptId;
+    queueMicrotask(() => {
+      if (disposed || completedAttempt !== attemptId) return;
+      if (navigator.onLine && attemptLoads > 0 && attemptErrors === 0) {
+        showOnline();
+      } else {
+        showOffline();
+      }
+    });
   }
 
   // Watch the browser's online/offline events and retry every 30 seconds.

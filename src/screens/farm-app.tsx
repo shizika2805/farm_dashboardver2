@@ -13,6 +13,7 @@ import { MonitoringSetup } from "./monitoring-setup";
 import { LiveScreen } from "./live-screen";
 import { HealthScreen } from "./health-screen";
 import { HistoryView } from "./history-view";
+import { FieldMapScreen } from "./field-map-screen";
 import { SettingsView } from "./settings-view";
 
 export default function FarmApp() {
@@ -25,6 +26,7 @@ export default function FarmApp() {
   const [online, setOnline] = useState(true);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [finding, setFinding] = useState<Scan | null>(null);
+  const [mapScanId, setMapScanId] = useState<string | null>(null);
   const [trackField, setTrackField] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,7 +54,8 @@ export default function FarmApp() {
     setDarkState(localStorage.getItem("look-updrone-theme") === "dark");
     const syncPage = () => {
       const value = new URLSearchParams(window.location.search).get("view");
-      setPage((value === "live" || NAV.some(item => item.id === value)) ? (value as Page) : "dashboard");
+      setPage((value === "live" || value === "field-map" || NAV.some(item => item.id === value)) ? (value as Page) : "dashboard");
+      setMapScanId(new URLSearchParams(window.location.search).get("scan"));
     };
     syncPage();
     window.addEventListener("popstate", syncPage);
@@ -74,6 +77,13 @@ export default function FarmApp() {
   function navigate(next: Page) {
     setPage(next);
     window.history.pushState({}, "", next === "dashboard" ? "/" : `/?view=${next}`);
+    window.scrollTo({ top: 0 });
+  }
+  function viewScanLocation(scan: Scan) {
+    setFinding(null);
+    setMapScanId(scan.id);
+    setPage("field-map");
+    window.history.pushState({}, "", `/?view=field-map&scan=${encodeURIComponent(scan.id)}`);
     window.scrollTo({ top: 0 });
   }
   async function beginMonitoring(farmId: string, crop: Exclude<CropFilter, "all">) {
@@ -165,6 +175,8 @@ export default function FarmApp() {
 
             {page === "health" && <HealthScreen data={data}/>}
 
+            {page === "field-map" && <FieldMapScreen data={data} scan={data.scans.find(scan => scan.id === mapScanId)} onBack={() => navigate("history")}/>}
+
             {page === "history" && (
               <>
                 <div><HistoryView data={data} scans={data.scans} onSelect={setFinding} onRefresh={refresh} toast={toast}/></div>
@@ -194,7 +206,7 @@ export default function FarmApp() {
         </Modal>
       )}
 
-      {finding && <ScanDetail scan={finding} onClose={() => setFinding(null)}/>}
+      {finding && <ScanDetail scan={finding} onClose={() => setFinding(null)} onViewLocation={viewScanLocation}/>}
 
     </div>
   );

@@ -1,12 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import {
   LocateFixed,
   MapPin,
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import type { FarmData, Scan } from "@/lib/types";
+import { cropName, STATUS_LABELS, type FarmData, type Scan } from "@/lib/types";
 import { useFullscreen } from "./map/use-fullscreen";
 import { useLeafletMap } from "./map/use-leaflet-map";
 import { useMapMarkers } from "./map/use-map-markers";
@@ -15,9 +16,11 @@ import { useFarmBoundary } from "./map/use-farm-boundary";
 export function FarmMap({
   data,
   scans,
+  focusScan,
 }: {
   data: FarmData;
   scans: Scan[];
+  focusScan?: Scan;
 }) {
   // The Raspberry Pi GPS is the location source.
   // This fallback is inside the Rodriguez offline-map coverage.
@@ -46,6 +49,11 @@ export function FarmMap({
   const { mapCardRef, isFullscreen, toggleFullscreen } =
     useFullscreen(mapRef);
 
+  // Prevent the initial drone GPS update from replacing the selected scan view.
+  useEffect(() => {
+    if (focusScan) centeredRef.current = true;
+  }, [focusScan, centeredRef]);
+
   useFarmBoundary(ready, mapRef, data.user.farmBoundary);
 
   useMapMarkers({
@@ -60,6 +68,26 @@ export function FarmMap({
     latitude,
     longitude,
   });
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !focusScan || focusScan.latitude == null || focusScan.longitude == null) return;
+    let cancelled = false;
+    let marker: import("leaflet").CircleMarker | undefined;
+    void import("leaflet").then(L => {
+      if (cancelled) return;
+      const position: [number, number] = [focusScan.latitude!, focusScan.longitude!];
+      map.setView(position, 18);
+      const popup = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = `${cropName(focusScan.crop)} · ${focusScan.disease || STATUS_LABELS[focusScan.status]}`;
+      const details = document.createElement("p");
+      details.textContent = `Scan location · ${new Date(focusScan.capturedAt).toLocaleString()}`;
+      popup.append(title, details);
+      marker = L.circleMarker(position, { radius: 11, color: "#fff", weight: 3, fillColor: "#195f40", fillOpacity: 1 }).addTo(map).bindPopup(popup).openPopup();
+    });
+    return () => { cancelled = true; marker?.remove(); };
+  }, [ready, mapRef, focusScan?.id, focusScan?.latitude, focusScan?.longitude, focusScan?.crop, focusScan?.disease, focusScan?.status, focusScan?.capturedAt]);
 
   const coordinateText = hasDroneGps
     ? `${Math.abs(latitude).toFixed(5)}° ${latitude >= 0 ? "N" : "S"}, ` +
